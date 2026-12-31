@@ -6,11 +6,13 @@ import { v_flex, h_flex } from "gpui-base";
 import { theme, layout, props, closeOverlay, nextCommand } from "herdr";
 import { EpochTool } from "./epoch.js";
 import { JwtTool } from "./jwt.js";
+import { GenerateTool } from "./generate.js";
 import { icon } from "./ui.js";
 
 const TOOLS = [
   { id: "epoch", name: "Epoch", icon: "clock", make: () => new EpochTool() },
   { id: "jwt", name: "JWT", icon: "key", make: () => new JwtTool() },
+  { id: "generate", name: "Generate", icon: "dices", make: () => new GenerateTool() },
 ];
 
 function find(node, id) {
@@ -47,7 +49,12 @@ export default class Tools extends View {
     cx.spawn(async () => {
       for (;;) if (String(await nextCommand()).split(".").pop() === "close") closeOverlay(this.overlay);
     });
-    this.tools[this.tool].focus();
+    this.focusTool();
+  }
+
+  // A tool with nothing to type into says false: the window takes the keyboard.
+  focusTool() {
+    if (this.tools[this.tool].focus() === false) this.handle?.focus();
   }
 
   shown() {
@@ -62,7 +69,7 @@ export default class Tools extends View {
   pick(id, cx) {
     this.tool = id;
     try { localStorage.setItem("tool", id); } catch {}
-    this.tools[id].focus();
+    this.focusTool();
     cx.notify();
   }
 

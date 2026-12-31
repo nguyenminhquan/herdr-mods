@@ -1,6 +1,6 @@
 // Pure helpers for the tools: no herdr or gpui imports, so Node can test them.
 import { Buffer } from "buffer";
-import { createHash } from "crypto";
+import { createHash, randomBytes, randomUUID } from "crypto";
 
 const pad = (n, w = 2) => String(Math.abs(n)).padStart(w, "0");
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -71,6 +71,49 @@ export function readTime(text, now = Date.now()) {
   const zoned = /(z|gmt|utc|[+-]\d\d:?\d\d)\s*$/i.test(s);
   return { ms, how: zoned ? "date with zone" : "local date" };
 }
+
+// ---- Generate ----
+
+export const uuid4 = () => randomUUID();
+
+export const LENGTH = { min: 8, max: 128 };
+
+export const CHAR_SETS = [
+  { id: "lower", name: "a–z", chars: "abcdefghijklmnopqrstuvwxyz" },
+  { id: "upper", name: "A–Z", chars: "ABCDEFGHIJKLMNOPQRSTUVWXYZ" },
+  { id: "digits", name: "0–9", chars: "0123456789" },
+  { id: "symbols", name: "!@#", chars: "!@#$%^&*()-_=+[]{};:,.?/|~" },
+];
+
+// The chosen sets' characters; `clear` leaves out the ones that look alike.
+const pools = ({ sets, clear }) =>
+  CHAR_SETS.filter((s) => sets.includes(s.id)).map((s) => (clear ? s.chars.replace(/[0Oo1lI|]/g, "") : s.chars));
+
+// `length` characters, each equally likely. A byte past the last full round of the
+// alphabet is thrown away: a plain remainder would favor its first characters.
+function pick(alphabet, length) {
+  const limit = 256 - (256 % alphabet.length);
+  let out = "";
+  while (out.length < length)
+    for (const b of randomBytes(length * 2)) if (b < limit && out.length < length) out += alphabet[b % alphabet.length];
+  return out;
+}
+
+// At least one character of every chosen set: many sites insist. A string without
+// one is made again whole, so no position is special.
+export function randomString(options) {
+  const from = pools(options);
+  if (!from.length) throw new Error("Choose at least one kind of character");
+  const alphabet = from.join("");
+  for (;;) {
+    const text = pick(alphabet, options.length);
+    if (from.every((chars) => [...text].some((c) => chars.includes(c)))) return text;
+  }
+}
+
+export const stringBits = (options) => options.length * Math.log2(pools(options).join("").length);
+
+export const strength = (bits) => (bits < 60 ? "weak" : bits < 80 ? "fair" : "strong");
 
 // ---- JWT ----
 

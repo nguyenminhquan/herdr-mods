@@ -1,8 +1,8 @@
-// The timestamp and JWT logic, in plain Node.
+// The timestamp, JWT and generator logic, in plain Node.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { readTime, relative, duration, fmtUtc, decodeJwt, encodeJwt, verifyJwt, validity, jsonLines, hmac } from "../mods/tools/lib.js";
+import { readTime, relative, duration, fmtUtc, decodeJwt, encodeJwt, verifyJwt, validity, jsonLines, hmac, uuid4, randomString, stringBits, strength, CHAR_SETS, LENGTH } from "../mods/tools/lib.js";
 
 test("a number is read in the unit its size suggests", () => {
   const ms = 1700000000000;
@@ -84,4 +84,45 @@ test("JSON is laid out a line per value, with notes on top-level fields only", (
     [0, null, "{", null], [1, "exp", "1", "note"], [1, "in", "{", null], [2, "exp", "2", null],
     [1, null, "}", null], [1, "none", "[]", null], [0, null, "}", null],
   ]);
+});
+
+const ALL = CHAR_SETS.map((s) => s.id);
+const charsOf = (id) => CHAR_SETS.find((s) => s.id === id).chars;
+
+test("a UUID is version 4, and each is new", () => {
+  const made = Array.from({ length: 500 }, uuid4);
+  for (const id of made) assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(new Set(made).size, made.length);
+});
+
+test("a password has its length, and some of every kind chosen and nothing else", () => {
+  for (const sets of [ALL, ["digits"], ["lower", "symbols"]])
+    for (const length of [LENGTH.min, 20, LENGTH.max])
+      for (let i = 0; i < 100; i++) {
+        const text = randomString({ length, sets, clear: false });
+        assert.equal(text.length, length);
+        for (const id of ALL) assert.equal([...text].some((c) => charsOf(id).includes(c)), sets.includes(id));
+      }
+  assert.throws(() => randomString({ length: 20, sets: [], clear: false }));
+});
+
+test("look-alikes are left out when asked", () => {
+  for (let i = 0; i < 300; i++) assert.doesNotMatch(randomString({ length: 64, sets: ALL, clear: true }), /[0Oo1lI|]/);
+});
+
+test("no character is favored", () => {
+  // 62 characters don't divide 256: a plain remainder would make the first 8 a quarter likelier.
+  const seen = new Map();
+  const rounds = 4000, length = 62;
+  for (let i = 0; i < rounds; i++)
+    for (const c of randomString({ length, sets: ["lower", "upper", "digits"], clear: false })) seen.set(c, (seen.get(c) ?? 0) + 1);
+  assert.equal(seen.size, 62);
+  // About 4000 each, give or take 63: 10% off is over six times that.
+  for (const [c, n] of seen) assert.ok(Math.abs(n - rounds) < rounds * 0.1, `${c}: ${n}`);
+});
+
+test("strength follows length and the characters used", () => {
+  assert.equal(Math.round(stringBits({ length: 10, sets: ["digits"], clear: false })), 33);
+  assert.ok(stringBits({ length: 20, sets: ALL, clear: true }) < stringBits({ length: 20, sets: ALL, clear: false }));
+  assert.deepEqual([40, 70, 128].map(strength), ["weak", "fair", "strong"]);
 });
