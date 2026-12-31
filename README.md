@@ -5,6 +5,7 @@ My mods and themes for the Herdr desktop app.
 | Name | What it is |
 |---|---|
 | [`grovebox`](grovebox) | Theme: neutral dark gray, with matching panel colors |
+| [`better-sidebar`](better-sidebar) | Mod: a fork of [munza's Better Sidebar](https://github.com/munza/herdr-mods) with a Processes tab, folding spaces and "Open in VS Code" ([recipe](better-sidebar/RECIPE.md)). Needs a layout that uses it |
 | [`scratchpad`](scratchpad) | Mod: write a message in peace, then send it to an agent ([recipe](scratchpad/RECIPE.md)) |
 
 ## Install with your agent
@@ -45,7 +46,10 @@ Each item has its own folder, and what's inside mirrors `~/.config/herdr-app`:
   keys.json        only this item's shortcuts
   mods/<name>/
   themes/<name>.json
+  tests/           if it has any: node --test <name>/tests/*
 ```
 
 Edit files here and run `./install.sh`. The script copies files because Herdr
 doesn't live-reload symlinks.
+
+`better-sidebar` is under the Apache License 2.0; see its `LICENSE` and `NOTICE`.
