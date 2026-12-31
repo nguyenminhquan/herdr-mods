@@ -72,6 +72,61 @@ export function readTime(text, now = Date.now()) {
   return { ms, how: zoned ? "date with zone" : "local date" };
 }
 
+// ---- Time zones ----
+
+// The system's zone.tab and iso3166.tab → [{ id, country, note }], with UTC first.
+export function parseZones(zoneTab, countryTab) {
+  const rows = (text) => (text ?? "").split("\n").filter((l) => l && !l.startsWith("#")).map((l) => l.split("\t"));
+  const countries = new Map(rows(countryTab).map(([code, name]) => [code, name]));
+  const zones = rows(zoneTab)
+    .filter((r) => r[2])
+    .map(([code, , id, note]) => ({ id, country: countries.get(code) ?? code, note: note ?? "" }));
+  return [{ id: "UTC", country: "", note: "Coordinated Universal Time" }, ...zones.sort((a, b) => (a.id < b.id ? -1 : 1))];
+}
+
+// Zones holding every word typed: a city or country of just that name first, then
+// cities and countries that start with it.
+export function searchZones(zones, text) {
+  const plain = (s) => s.toLowerCase().replace(/[_/]/g, " ");
+  const query = plain(text).trim().replace(/\s+/g, " ");
+  if (!query) return [];
+  const words = query.split(" ");
+  const rank = (z) => {
+    const city = plain(z.id.split("/").pop()), country = plain(z.country);
+    return city === query || country === query ? 0 : city.startsWith(query) ? 1 : country.startsWith(query) ? 2 : 3;
+  };
+  return zones
+    .filter((z) => { const all = plain(`${z.id} ${z.country} ${z.note}`); return words.every((w) => all.includes(w)); })
+    .map((z, i) => ({ z, i, r: rank(z) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map(({ z }) => z);
+}
+
+// "-0530" → -330 minutes; null when it isn't one.
+export function parseOffset(text) {
+  const m = /^([-+])(\d\d)(\d\d)$/.exec(text ?? "");
+  return m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : null;
+}
+
+export const offsetText = (min) => `${min < 0 ? "-" : "+"}${pad(Math.floor(Math.abs(min) / 60))}:${pad(Math.abs(min) % 60)}`;
+
+// The clock there: the UTC fields of a moment shifted by the offset.
+export function zoneTime(ms, offset) {
+  const [day, date, time] = fmtUtc(new Date(Math.floor(ms / 1e3) * 1e3 + offset * 60e3)).split(" ");
+  return { date: `${day} ${date}`, time };
+}
+
+export function zoneIso(ms, offset) {
+  const { date, time } = zoneTime(ms, offset);
+  return `${date.split(" ")[1]}T${time}${offsetText(offset)}`;
+}
+
+export function compareOffset(there, here) {
+  const diff = there - here;
+  if (!diff) return "same time as here";
+  return `${duration(diff * 60e3)} ${diff > 0 ? "ahead" : "behind"}`;
+}
+
 // ---- Generate ----
 
 export const uuid4 = () => randomUUID();

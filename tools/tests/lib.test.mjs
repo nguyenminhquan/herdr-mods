@@ -1,8 +1,8 @@
-// The timestamp, JWT and generator logic, in plain Node.
+// The timestamp, time zone, JWT and generator logic, in plain Node.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { readTime, relative, duration, fmtUtc, decodeJwt, encodeJwt, verifyJwt, validity, jsonLines, hmac, uuid4, randomString, stringBits, strength, CHAR_SETS, LENGTH } from "../mods/tools/lib.js";
+import { readTime, relative, duration, fmtUtc, decodeJwt, encodeJwt, verifyJwt, validity, jsonLines, hmac, uuid4, randomString, stringBits, strength, CHAR_SETS, LENGTH, parseZones, searchZones, parseOffset, offsetText, zoneTime, zoneIso, compareOffset } from "../mods/tools/lib.js";
 
 test("a number is read in the unit its size suggests", () => {
   const ms = 1700000000000;
@@ -125,4 +125,53 @@ test("strength follows length and the characters used", () => {
   assert.equal(Math.round(stringBits({ length: 10, sets: ["digits"], clear: false })), 33);
   assert.ok(stringBits({ length: 20, sets: ALL, clear: true }) < stringBits({ length: 20, sets: ALL, clear: false }));
   assert.deepEqual([40, 70, 128].map(strength), ["weak", "fair", "strong"]);
+});
+
+const ZONES = parseZones(
+  ["# comment", "US\t+404251-0740023\tAmerica/New_York\tEastern (most areas)", "VN\t+1045+10640\tAsia/Ho_Chi_Minh",
+    "US\t+340308-1181434\tAmerica/Los_Angeles\tPacific", "JP\t+353916+1394441\tAsia/Tokyo", "GB\t+513030-0000731\tEurope/London", ""].join("\n"),
+  "# comment\nUS\tUnited States\nVN\tVietnam\nJP\tJapan\n",
+);
+
+test("zones are found by city, country, area or name, best match first", () => {
+  const ids = (q) => searchZones(ZONES, q).map((z) => z.id);
+  assert.deepEqual(ids("tok"), ["Asia/Tokyo"]);
+  assert.deepEqual(ids("new york"), ["America/New_York"]);
+  assert.deepEqual(ids("America/New_York"), ["America/New_York"]);
+  assert.deepEqual(ids("vietnam"), ["Asia/Ho_Chi_Minh"]);
+  assert.deepEqual(ids("Pacific"), ["America/Los_Angeles"]);
+  assert.deepEqual(ids("utc"), ["UTC"]);
+  assert.deepEqual(ids("united states"), ["America/Los_Angeles", "America/New_York"]);
+  // A city that starts with it goes before a longer name that only holds it.
+  assert.equal(ids("lo")[0], "America/Los_Angeles");
+  // An exact country goes before a city that starts with it.
+  const india = parseZones("US\t0\tAmerica/Indiana/Indianapolis\nIN\t0\tAsia/Kolkata", "US\tUnited States\nIN\tIndia");
+  assert.deepEqual(searchZones(india, "india").map((z) => z.id), ["Asia/Kolkata", "America/Indiana/Indianapolis"]);
+  assert.deepEqual(ids("  "), []);
+  assert.deepEqual(ids("nowhere"), []);
+  assert.equal(ZONES.find((z) => z.id === "Europe/London").country, "GB");
+});
+
+test("offsets are read and written, half hours included", () => {
+  assert.equal(parseOffset("+0530"), 330);
+  assert.equal(parseOffset("-0330"), -210);
+  assert.equal(parseOffset("+0000"), 0);
+  assert.equal(parseOffset("EST"), null);
+  assert.equal(parseOffset(undefined), null);
+  assert.deepEqual([330, -210, 0].map(offsetText), ["+05:30", "-03:30", "+00:00"]);
+});
+
+test("the time there follows its offset, over midnight too", () => {
+  const ms = Date.parse("2026-12-31T16:41:22.900Z");
+  assert.deepEqual(zoneTime(ms, -300), { date: "Thu, 2026-12-31", time: "11:41:22" });
+  assert.deepEqual(zoneTime(ms, 540), { date: "Fri, 2027-01-01", time: "01:41:22" });
+  assert.equal(zoneIso(ms, 540), "2027-01-01T01:41:22+09:00");
+  assert.equal(Date.parse(zoneIso(ms, -210)), Math.floor(ms / 1e3) * 1e3);
+});
+
+test("the difference from here is spelled out", () => {
+  assert.equal(compareOffset(-300, 420), "12 hours behind");
+  assert.equal(compareOffset(540, 420), "2 hours ahead");
+  assert.equal(compareOffset(330, 420), "1 hour 30 minutes behind");
+  assert.equal(compareOffset(420, 420), "same time as here");
 });

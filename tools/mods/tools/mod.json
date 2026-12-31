@@ -2,8 +2,8 @@
   "place": "none",
   "title": "Tools",
   "focusable": true,
-  "overlay": { "kind": "window", "key": "tools", "width": 460, "height": 560 },
+  "overlay": { "kind": "window", "key": "tools", "width": 460, "height": 600 },
   "palette": [
-    { "title": "Tools", "command": "mod.open", "args": { "name": "tools" }, "words": "epoch timestamp date time convert jwt token decode encode generate uuid guid password random string" }
+    { "title": "Tools", "command": "mod.open", "args": { "name": "tools" }, "words": "epoch timestamp date time zone world clock convert jwt token decode encode generate uuid guid password random string" }
   ]
 }

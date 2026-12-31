@@ -1,6 +1,7 @@
 // Tools: small utilities used every day, in a window (mod.open) or as a block in a
-// layout's right panel. Each tool is a class with render(theme) and focus(); add one
-// to TOOLS to get a tab for it.
+// layout's right panel. Each tool is a class with render(theme) and focus(), and
+// if it needs them start(cx), once, and tick(cx), each second it shows. Add one to TOOLS
+// to get a tab for it.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { theme, layout, props, closeOverlay, nextCommand } from "herdr";
@@ -33,7 +34,12 @@ export default class Tools extends View {
     this.overlay = props()?.overlay ?? null;
     if (this.overlay) this.openWindow(cx);
     // The live clock and JWT expiry tick once a second, only while this shows.
-    cx.timer.every(1000, (cx) => { if (this.shown()) cx.notify(); });
+    cx.timer.every(1000, (cx) => {
+      if (!this.shown()) return;
+      this.tools[this.tool].tick?.(cx);
+      cx.notify();
+    });
+    for (const tool of Object.values(this.tools)) tool.start?.(cx);
   }
 
   // Ready to type or paste into, and Esc closes it from anywhere inside.

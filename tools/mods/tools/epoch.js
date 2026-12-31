@@ -1,14 +1,25 @@
 // Epoch converter, after epochconverter.com: the current timestamp, and one box
 // that reads a timestamp in any unit (s, ms, µs, ns) or a date and shows both ways.
+// Under them, the time now in a chosen time zone.
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { readTime, fmtLocal, fmtUtc, offsetLabel, relative } from "./lib.js";
 import { card, copyRow, copy, iconButton, inputFrame, textButton, mono, icon } from "./ui.js";
+import { ZoneClock } from "./zone.js";
 
 export class EpochTool {
   constructor() {
     this.input = InputState.new({ placeholder: "1700000000, 1700000000000 or 2024-01-02 15:04" });
     this.input.on("change", (_e, cx) => cx.notify());
+    this.clock = new ZoneClock();
+  }
+
+  start(cx) {
+    this.clock.start(cx);
+  }
+
+  tick(cx) {
+    this.clock.tick(cx);
   }
 
   focus() {
@@ -75,7 +86,7 @@ export class EpochTool {
       )
       .when(Boolean(r), (el) => el.child(this.result(t, r, now)));
 
-    return v_flex().pb(8).child(live).child(convert);
+    return v_flex().pb(8).child(live).child(convert).child(this.clock.render(t, now));
   }
 
   result(t, r, now) {
