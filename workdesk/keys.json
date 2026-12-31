@@ -1,0 +1,5 @@
+{
+  "layout:workdesk": {
+    "cmd-shift-b": "layout.toggle:panel"
+  }
+}

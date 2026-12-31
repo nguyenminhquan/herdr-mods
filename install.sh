@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copy items from this repo into the Herdr app's folder.
 #   ./install.sh              install everything
-#   ./install.sh <name> ...   install only these
+#   ./install.sh <name> ...   install only these, and what they require
 # Copies, not symlinks: Herdr does not live-reload linked files.
 # Files that would change are first saved in ~/.cache/herdr-mods-backup.
 set -euo pipefail
@@ -10,7 +10,7 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 home="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
 backup="$HOME/.cache/herdr-mods-backup/$(date +%Y%m%d-%H%M%S)"
 
-is_item() { [ -d "$repo/$1/mods" ] || [ -d "$repo/$1/themes" ]; }
+is_item() { [ -d "$repo/$1/mods" ] || [ -d "$repo/$1/themes" ] || [ -d "$repo/$1/layouts" ]; }
 
 if [ ! -d "$home" ]; then
   echo "No Herdr folder at $home. Open Herdr once, then run this again." >&2
@@ -24,19 +24,29 @@ if [ "$#" -eq 0 ]; then
   done
 fi
 
-# Check every name first, so a typo installs nothing.
-for name in "$@"; do
+# Work out the full list first, so a typo installs nothing. What an item lists in
+# its `requires` file goes before it: a layout needs its mods and theme in place.
+items=" "
+add() {
+  local name="$1" need
   case "$name" in
-    "" | .* | */*) valid=0 ;;
-    *) if is_item "$name"; then valid=1; else valid=0; fi ;;
+    "" | .* | */* | *" "*) echo "Nothing called \"$name\" to install here." >&2; exit 1 ;;
   esac
-  if [ "$valid" = 0 ]; then
+  if ! is_item "$name"; then
     echo "Nothing called \"$name\" to install here." >&2
     exit 1
   fi
-done
+  case "$items" in *" $name "*) return 0 ;; esac
+  if [ -f "$repo/$name/requires" ]; then
+    while IFS= read -r need; do
+      if [ -n "$need" ]; then add "$need"; fi
+    done < "$repo/$name/requires"
+  fi
+  items="$items$name "
+}
+for name in "$@"; do add "$name"; done
 
-for name in "$@"; do
+for name in $items; do
   changed=0
   added=0
   while IFS= read -r file; do
@@ -57,11 +67,14 @@ for name in "$@"; do
     cp "$from" "$to.tmp$$"
     mv -f "$to.tmp$$" "$to"
     changed=1
-  done < <(git -C "$repo/$name" -c core.quotePath=false ls-files --cached --others --exclude-standard -- mods themes)
+  done < <(git -C "$repo/$name" -c core.quotePath=false ls-files --cached --others --exclude-standard -- mods themes layouts)
 
   [ "$changed" = 1 ] || echo "$name: already up to date"
   if [ "$added" = 1 ] && [ -f "$repo/$name/keys.json" ]; then
     echo "$name: to use its shortcuts, add these to $home/keys.json:"
     cat "$repo/$name/keys.json"
+  fi
+  if [ "$added" = 1 ] && [ -d "$repo/$name/layouts" ]; then
+    echo "$name: to switch to it, run: herdr-app do layout.switch --name $name"
   fi
 done

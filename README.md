@@ -1,12 +1,13 @@
 # herdr-mods
 
-My mods and themes for the Herdr desktop app.
+My layout, mods and theme for the Herdr desktop app.
 
 | Name | What it is |
 |---|---|
 | [`grovebox`](grovebox) | Theme: neutral dark gray, with matching panel colors |
-| [`better-sidebar`](better-sidebar) | Mod: a fork of [munza's Better Sidebar](https://github.com/munza/herdr-mods) with a Processes tab, folding spaces and "Open in VS Code" ([recipe](better-sidebar/RECIPE.md)). Needs a layout that uses it |
+| [`better-sidebar`](better-sidebar) | Mod: a fork of [munza's Better Sidebar](https://github.com/munza/herdr-mods) with a Processes tab, folding spaces and "Open in VS Code" ([recipe](better-sidebar/RECIPE.md)). Shows in a layout that uses it, such as `workdesk` |
 | [`scratchpad`](scratchpad) | Mod: write a message in peace, then send it to an agent ([recipe](scratchpad/RECIPE.md)) |
+| [`workdesk`](workdesk) | Layout: `better-sidebar` with Herdr's current look, in `grovebox` ([recipe](workdesk/RECIPE.md)) |
 
 ## Install with your agent
 
@@ -16,7 +17,7 @@ Give your agent this prompt, with the name of the folder you want:
 Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/nguyenminhquan/herdr-mods/tree/main/<name>
 ```
 
-For a theme, say "theme" instead of "mod".
+For a layout or theme, say that instead of "mod". `workdesk` also needs `better-sidebar` and `grovebox`.
 
 ## Install with the script
 
@@ -26,10 +27,10 @@ Open Herdr once first, then:
 git clone https://github.com/nguyenminhquan/herdr-mods.git
 cd herdr-mods
 ./install.sh               # everything
-./install.sh scratchpad    # or only some
+./install.sh workdesk      # or only some, with what they need
 ```
 
-Themes appear in Herdr's theme menu. If a mod has shortcuts, the script prints
+Switch to the layout with `herdr-app do layout.switch --name workdesk`. Themes appear in Herdr's theme menu. If a mod has shortcuts, the script prints
 them for you to add to `~/.config/herdr-app/keys.json`; it doesn't edit that file.
 
 To update, run `git pull && ./install.sh`. A file that would be replaced is first
@@ -46,6 +47,8 @@ Each item has its own folder, and what's inside mirrors `~/.config/herdr-app`:
   keys.json        only this item's shortcuts
   mods/<name>/
   themes/<name>.json
+  layouts/<name>.json
+  requires         items to install first, one per line
   tests/           if it has any: node --test <name>/tests/*
 ```
 
