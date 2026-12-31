@@ -67,7 +67,12 @@ for name in $items; do
     cp "$from" "$to.tmp$$"
     mv -f "$to.tmp$$" "$to"
     changed=1
-  done < <(git -C "$repo/$name" -c core.quotePath=false ls-files --cached --others --exclude-standard -- mods themes layouts)
+  done < <(
+    # A layout goes last: Herdr reads it at once, and it names the mods and theme.
+    for kind in mods themes layouts; do
+      git -C "$repo/$name" -c core.quotePath=false ls-files --cached --others --exclude-standard -- "$kind"
+    done
+  )
 
   [ "$changed" = 1 ] || echo "$name: already up to date"
   if [ "$added" = 1 ] && [ -f "$repo/$name/keys.json" ]; then

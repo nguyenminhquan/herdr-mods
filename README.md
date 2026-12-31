@@ -8,7 +8,7 @@ My layout, mods and theme for the Herdr desktop app.
 | [`better-sidebar`](better-sidebar) | Mod: a fork of [munza's Better Sidebar](https://github.com/munza/herdr-mods) with a Processes tab, folding spaces and "Open in VS Code" ([recipe](better-sidebar/RECIPE.md)). Shows in a layout that uses it, such as `workdesk` |
 | [`scratchpad`](scratchpad) | Mod: write a message in peace, then send it to an agent ([recipe](scratchpad/RECIPE.md)) |
 | [`tools`](tools) | Mod: a window with a timestamp converter, a time zone clock, a JWT reader and signer, and a UUID and password generator ([recipe](tools/RECIPE.md)) |
-| [`workdesk`](workdesk) | Layout: `better-sidebar` with Herdr's current look, in `grovebox` ([recipe](workdesk/RECIPE.md)) |
+| [`workdesk`](workdesk) | Layout: `better-sidebar` with Herdr's current look, in `grovebox`, with room for more side panels ([recipe](workdesk/RECIPE.md)) |
 
 ## Install with your agent
 
