@@ -2,6 +2,8 @@
 
 A Herdr window for working with agents: spaces, agents and processes on the left, terminals in the middle, and Files or Changes on the right when wanted. It uses Herdr's current tab bar and pane headers, so Herdr's updates to them arrive by themselves.
 
+![Workdesk](layouts/workdesk.svg)
+
 ## What you see
 
 - **Left, 336px:** a 46px row with the Herdr logo, search and the sidebar button. Below it, Better Sidebar's lists, then its 37px footer.
