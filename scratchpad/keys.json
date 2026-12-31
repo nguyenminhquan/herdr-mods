@@ -1,3 +1,6 @@
 {
-  "global": { "cmd-shift-m": "mod.open:scratchpad" }
+  "global": {
+    "cmd-shift-m": "mod.open:scratchpad",
+    "ctrl-shift-m": "mod.open:scratchpad"
+  }
 }

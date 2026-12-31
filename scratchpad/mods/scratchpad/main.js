@@ -1,12 +1,13 @@
 // Scratchpad: write a message before an agent gets it. Enter is a new line,
-// Cmd+Enter sends. Drafts are kept in shared state until sent or cleared.
+// Cmd+Enter (Ctrl+Enter on Linux and Windows) sends. Drafts are kept in shared state until sent or cleared.
 // - A window (mod.open): sends to the agent in the focused pane; Esc closes it.
 // - A tab (tab.new with props {draft, to}): its own draft; pick the agent in the tab.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
-import { agents, closeOverlay, focused, hc, nextCommand, panes, props, setShared, settings, shared, theme } from "herdr";
+import { agents, closeOverlay, focused, hc, nextCommand, panes, props, setShared, settings, shared, theme, window } from "herdr";
 
 const SAVE_DELAY = 400;
+const mac = () => window()?.platform === "macos";
 
 const label = (a) => a.pane_name || a.title || a.program?.name || a.address;
 
@@ -33,7 +34,7 @@ export default class Scratchpad extends View {
     // "Scratchpad > Input" outranks the plain Input and global bindings (shift-enter splits a pane).
     if (!globalThis.__scratchpadKeys) {
       cx.bind_keys([
-        { keystroke: "cmd-enter", action: "scratchpad.send", context: "Scratchpad > Input" },
+        { keystroke: mac() ? "cmd-enter" : "ctrl-enter", action: "scratchpad.send", context: "Scratchpad > Input" },
         { keystroke: "shift-enter", action: "scratchpad.newline", context: "Scratchpad > Input" },
         { keystroke: "escape", action: "scratchpad.close", context: "Scratchpad > Input" },
       ]);
@@ -114,6 +115,7 @@ export default class Scratchpad extends View {
 
   render() {
     const t = theme();
+    const sendKey = mac() ? "⌘↩" : "Ctrl+Enter";
     const to = this.target();
     const text = this.area.value();
     const empty = !text.trim();
@@ -129,7 +131,7 @@ export default class Scratchpad extends View {
       .size_full().p(12).gap(10).bg(t.popover).text_color(t.foreground)
       .child(h_flex().flex_none().items_center()
         .child(div().flex_1().text_size(13).font_semibold().child("Scratchpad"))
-        .child(div().text_size(11).text_color(t.dim).child(this.tab ? "⌘↩ send" : "⌘↩ send · Esc close")))
+        .child(div().text_size(11).text_color(t.dim).child(this.tab ? `${sendKey} send` : `${sendKey} send · Esc close`)))
       .child(div().id("scratchpad-text").flex_1().min_h(0).p(8).rounded(8).border_1().border_color(this.typing ? t.accent : t.input).bg(t.background)
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .child(Textarea.new(this.area).size_full().font_family(settings().font_family).text_size(13).text_color(t.foreground)))
