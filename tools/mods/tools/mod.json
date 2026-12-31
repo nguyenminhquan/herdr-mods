@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "Tools",
+  "focusable": true,
+  "overlay": { "kind": "window", "key": "tools", "width": 460, "height": 560 },
+  "palette": [
+    { "title": "Tools", "command": "mod.open", "args": { "name": "tools" }, "words": "epoch timestamp date time convert jwt token decode encode" }
+  ]
+}

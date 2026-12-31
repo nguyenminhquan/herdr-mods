@@ -1,0 +1,50 @@
+# Tools
+
+Small utilities for everyday work, in a window over your terminals: a timestamp converter and a JWT reader and signer. Open it, paste, click the answer to copy it, press Esc.
+
+![Tools](preview.png)
+
+## What you see
+
+A 460 x 560 window on the theme's `surface` color.
+
+- **Header, 40px:** a tool icon, "Tools", and `Esc close` on the right. Drag the window by it.
+- **Tabs:** Epoch and JWT, side by side, the picked one filled `selected`. The last one used comes back.
+- **Epoch:** a card with the current timestamp ticking in 26px, then a Convert card: one input, buttons for Now, Today 00:00 and Tomorrow 00:00, and rows for seconds, milliseconds, local time, UTC, ISO 8601 and how long ago.
+- **JWT, Decode:** a box for the token, then chips for its algorithm and expiry, the header and payload as colored JSON, and a signature check.
+- **JWT, Encode:** the header and payload as editable JSON, buttons for the algorithm and expiry, the secret, and the signed token in three colors.
+
+## How it behaves
+
+- It opens with the input focused, ready to paste. The shortcut again, or Esc, closes it.
+- A number is read as seconds, milliseconds, microseconds or nanoseconds by its size. A date without a zone is local. A line says how the input was read.
+- Clicking any result row copies it, and a notification says so.
+- Times in a JWT (`exp`, `nbf`, `iat`, `auth_time`, `updated_at`) are spelled out beside the number, and expiry counts live.
+- A leading "Bearer " and line breaks in a pasted token are ignored. Encrypted tokens are recognized but can't be read.
+- HS256, HS384 and HS512 can be signed and checked. Others can be read only.
+- Tokens and secrets stay in memory. Closing the window forgets them.
+- Agent status has no effect on it.
+
+## Built from
+
+- `mods/tools/lib.js`: the logic, with no Herdr imports so Node can test it. `epoch.js` and `jwt.js`: one class for each tool. `ui.js`: shared cards, rows and buttons. `main.js`: the frame and tabs.
+- `keys.json`: Cmd+Shift+J on macOS, or Ctrl+Shift+J on Linux and Windows, runs `mod.open:tools`. Only the one for the person's system is needed.
+- `mod.json`: a `window` overlay and a command palette entry.
+- It runs no programs, doesn't use the network, and reads no files. It reads the clipboard only when Paste is clicked. The chosen tab is all it saves.
+- In a layout: a block with `"mod": "tools"` and the id `tools`, inside a stack named `panel-body` in a column named `panel`. It then has no Esc hint and only ticks while shown.
+
+To add a tool, write a class with `render(theme)` and `focus()` and add it to `TOOLS` in `main.js`.
+
+## Watch out
+
+- Windows don't close on Esc by themselves, so the mod binds it, in the contexts `ToolsWindow` and `ToolsWindow > Input`. Only the window sets that context.
+- A press that isn't stopped drags a window. Stop it below the header, or selecting text moves the window.
+- Use `cx.write_to_clipboard` and `cx.read_from_clipboard`, not `pbcopy` and `pbpaste`, which only macOS has.
+- Herdr's `crypto` has hashes but no HMAC, so `lib.js` builds it. The tests compare it with Node's.
+
+## Done when
+
+- `node --test tests/*` passes, and `herdr-app check` passes on the mod folder.
+- The shortcut opens it, typing goes into the input, and Esc closes it.
+- `1700000000` shows 2023-11-14 22:13:20 UTC, and clicking the row copies it.
+- A token made in Encode opens in Decode with "Signature verified".

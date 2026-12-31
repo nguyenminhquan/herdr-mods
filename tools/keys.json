@@ -1,0 +1,6 @@
+{
+  "global": {
+    "cmd-shift-j": "mod.open:tools",
+    "ctrl-shift-j": "mod.open:tools"
+  }
+}
