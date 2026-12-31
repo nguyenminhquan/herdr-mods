@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "Scratchpad",
+  "focusable": true,
+  "overlay": { "kind": "window", "key": "scratchpad", "width": 600, "height": 340 },
+  "palette": [
+    { "title": "Scratchpad", "command": "mod.open", "args": { "name": "scratchpad" }, "words": "draft message compose prepare write prompt" }
+  ]
+}

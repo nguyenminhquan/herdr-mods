@@ -2,28 +2,50 @@
 
 My mods and themes for the Herdr desktop app.
 
-## Themes
+| Name | What it is |
+|---|---|
+| [`grovebox`](grovebox) | Theme: neutral dark gray, with matching panel colors |
+| [`scratchpad`](scratchpad) | Mod: write a message in peace, then send it to an agent ([recipe](scratchpad/RECIPE.md)) |
 
-- `grovebox`: neutral dark gray, with matching panel colors
+## Install with your agent
 
-## Install
+Give your agent this prompt, with the name of the folder you want:
 
-Install Herdr and open it once, then:
-
-```bash
-git clone git@github.com:nguyenminhquan/herdr-mods.git
-cd herdr-mods
-./install.sh
+```text
+Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/nguyenminhquan/herdr-mods/tree/main/<name>
 ```
 
-Pick `grovebox` in Herdr's theme menu.
+For a theme, say "theme" instead of "mod".
 
-## Add or update
+## Install with the script
 
-Folders here mirror `~/.config/herdr-app` (`themes/<name>.json`, `mods/<name>/`).
-Edit files here, not in Herdr's folder, then run `./install.sh`. On other
-machines, run `git pull && ./install.sh`.
+Open Herdr once first, then:
 
-The script copies files because Herdr does not live-reload symlinks. It saves
-any file it replaces in `~/.cache/herdr-mods-backup`, and it never deletes: if
-you remove something here, remove it from `~/.config/herdr-app` too.
+```bash
+git clone https://github.com/nguyenminhquan/herdr-mods.git
+cd herdr-mods
+./install.sh               # everything
+./install.sh scratchpad    # or only some
+```
+
+Themes appear in Herdr's theme menu. If a mod has shortcuts, the script prints
+them for you to add to `~/.config/herdr-app/keys.json`; it doesn't edit that file.
+
+To update, run `git pull && ./install.sh`. A file that would be replaced is first
+saved in `~/.cache/herdr-mods-backup`. The script never deletes anything.
+
+## Layout of this repo
+
+Each item has its own folder, and what's inside mirrors `~/.config/herdr-app`:
+
+```text
+<name>/
+  RECIPE.md        how to rebuild it (mods and layouts)
+  preview.png
+  keys.json        only this item's shortcuts
+  mods/<name>/
+  themes/<name>.json
+```
+
+Edit files here and run `./install.sh`. The script copies files because Herdr
+doesn't live-reload symlinks.
