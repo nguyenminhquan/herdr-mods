@@ -255,9 +255,19 @@
                 "props": {
                   "buttons": [
                     {
+                      "panel": "todo",
+                      "label": "Todo",
+                      "icon": "mods/todo/todo.svg"
+                    },
+                    {
                       "panel": "jira",
                       "label": "Jira",
                       "icon": "mods/jira/ticket.svg"
+                    },
+                    {
+                      "panel": "tools",
+                      "label": "Tools",
+                      "icon": "mods/tools/tool.svg"
                     }
                   ]
                 }
@@ -359,10 +369,24 @@
                           }
                         },
                         {
+                          "id": "todo",
+                          "type": "block",
+                          "content": {
+                            "mod": "todo"
+                          }
+                        },
+                        {
                           "id": "jira",
                           "type": "block",
                           "content": {
                             "mod": "jira"
+                          }
+                        },
+                        {
+                          "id": "tools",
+                          "type": "block",
+                          "content": {
+                            "mod": "tools"
                           }
                         }
                       ]

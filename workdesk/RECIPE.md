@@ -26,7 +26,7 @@ A Herdr window for working with agents: spaces, agents and processes on the left
 - [`better-sidebar`](../better-sidebar) with `props.view` set to `lists` and `footer`, and the [`grovebox`](../grovebox) theme. Both must be installed first; `requires` lists them.
 - Herdr's own mods: `workspace-chrome`, `sheet-tabs`, `sheet-pane`, `files` and `changes`. Needs Herdr 0.1.21 or newer.
 
-To add a panel, put a block for its mod in the `panel-body` stack and name it in the `extra-panels` block's `buttons`, with its `label` and `icon`. The layout offers `jira` this way, a mod that isn't in this repo.
+To add a panel, put a block for its mod in the `panel-body` stack and name it in the `extra-panels` block's `buttons`, with its `label` and `icon`. The layout offers `todo`, `jira` and [`tools`](../tools) this way. Only `tools` is in this repo.
 
 ## Watch out
 
@@ -44,6 +44,6 @@ To add a panel, put a block for its mod in the `panel-body` stack and name it in
 - `herdr-app do layout.switch --name workdesk` shows it and `herdr-app status` has no errors.
 - The sidebar's Spaces, Agents and + are all visible at the default width.
 - Files opens on the right, and its button or Cmd+Shift+B closes it.
-- With the `jira` mod installed its button shows and opens it; without it, only Files and Changes show and `herdr-app status` has no errors.
+- Each extra mod that is installed has its button, which opens it; with none, only Files and Changes show and `herdr-app status` has no errors.
 - `node --test tests/*` passes, and `herdr-app check` passes for `workdesk-panels`.
 - With the sidebar hidden, the terminal keeps a margin and the button to show it appears.
