@@ -3,7 +3,7 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { uuid4, randomString, stringBits, strength, CHAR_SETS, LENGTH } from "./lib.js";
-import { card, copy, iconButton, textButton, pill, mono } from "./ui.js";
+import { card, copy, iconButton, textButton, pill, mono, wash } from "./ui.js";
 
 const KEY = "generate";
 const PRESETS = [16, 24, 32, 64];
@@ -84,7 +84,7 @@ export class GenerateTool {
     return card(t, "UUID v4", [
       iconButton(t, "gen-uuid-new", "refresh", "New UUID", (cx) => { this.uuid = uuid4(); cx.notify(); }),
       iconButton(t, "gen-uuid-copy", "copy", "Copy UUID", (cx) => copy(cx, this.uuid, "UUID")),
-    ]).child(this.value(t, "gen-uuid", this.uuid, "UUID"));
+    ], t.ansi2).child(this.value(t, "gen-uuid", this.uuid, "UUID"));
   }
 
   chip(t, id, label, on, action, tooltip) {
@@ -100,7 +100,7 @@ export class GenerateTool {
       .text_size(12)
       .border_1()
       .when(Boolean(tooltip), (el) => el.tooltip(tooltip))
-      .when(on, (el) => el.border_color(t.input).bg(t.selected).text_color(t.foreground))
+      .when(on, (el) => el.border_color(wash(t.ansi2, "66")).bg(wash(t.ansi2)).text_color(t.foreground))
       .when(!on, (el) => el.border_color(t.border).text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)))
       .on_click((_e, cx) => action(cx))
       .child(label);
@@ -116,7 +116,7 @@ export class GenerateTool {
     return card(t, "Password", [
       iconButton(t, "gen-text-new", "refresh", "New password", (cx) => { this.text = this.make(); cx.notify(); }),
       iconButton(t, "gen-text-copy", "copy", "Copy password", (cx) => copy(cx, this.text, "Password")),
-    ])
+    ], t.ansi2)
       .child(this.value(t, "gen-text", this.text, "Password"))
       .child(row().child(pill(t, `${level[0].toUpperCase()}${level.slice(1)} · ${Math.floor(bits)} bits`, color)))
       .child(

@@ -10,6 +10,30 @@ export const parent = (rel) => (rel.includes("/") ? rel.slice(0, rel.lastIndexOf
 export const join = (dir, name) => (dir ? `${dir}/${name}` : name);
 export const inside = (path, dir) => path === dir || path.startsWith(dir + "/");
 
+// The folder at the top that a path is in, or null. `isDir`: the path is a folder itself.
+export function topFolder(path, isDir = false) {
+  const cut = path.indexOf("/");
+  return cut >= 0 ? path.slice(0, cut) : isDir ? path : null;
+}
+
+// A theme color for each top-level folder, shared by all that is in it. It comes from the
+// name, so it stays when others come and go, unless one before it in the alphabet has it:
+// then the next free one. Up to six folders all differ.
+export function folderColors(names) {
+  const colors = new Map();
+  let free = [];
+  for (const name of [...new Set(names)].sort()) {
+    if (!free.length) free = [1, 2, 3, 4, 5, 6];
+    let sum = 0;
+    for (const c of name) sum = (sum * 31 + c.codePointAt(0)) % 9973;
+    let color = 1 + (sum % 6);
+    while (!free.includes(color)) color = (color % 6) + 1;
+    free = free.filter((c) => c !== color);
+    colors.set(name, `ansi${color}`);
+  }
+  return colors;
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 // "5m ago", then "Dec 28", then "Dec 28, 2025". Herdr's JavaScript has no date formats of its own.

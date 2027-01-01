@@ -6,12 +6,15 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea } from "gpui-base";
 import { decodeJwt, verifyJwt, encodeJwt, validity, jsonLines, TIME_CLAIMS, HS_ALGS, fmtLocal, relative } from "./lib.js";
-import { card, copy, iconButton, inputFrame, textButton, pill, mono, paste } from "./ui.js";
+import { card, copy, iconButton, inputFrame, textButton, pill, mono, paste, wash } from "./ui.js";
 
 const MODES = [
   { id: "decode", name: "Decode" },
   { id: "encode", name: "Encode" },
 ];
+
+// The three parts of a token, as jwt.io colors them: in the token and on their cards.
+const PART = { header: "ansi1", payload: "ansi5", signature: "ansi6" };
 
 const pretty = (v) => JSON.stringify(v, null, 2);
 
@@ -105,7 +108,7 @@ export class JwtTool {
             .cursor_pointer()
             .text_size(12)
             .border_1()
-            .when(on, (el) => el.border_color(t.input).bg(t.selected).text_color(t.foreground))
+            .when(on, (el) => el.border_color(wash(t.ansi5, "66")).bg(wash(t.ansi5)).text_color(t.foreground))
             .when(!on, (el) => el.border_color(t.border).text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)))
             .on_click((_e, cx) => this.setMode(m.id, cx))
             .child(m.name);
@@ -135,7 +138,7 @@ export class JwtTool {
     if (j.error) out.push(this.message(t, j.error));
     else if (j.payload === undefined)
       out.push(
-        card(t, "Payload (not JSON)", iconButton(t, "jwt-copy-payload", "copy", "Copy", (cx) => copy(cx, j.payloadText)))
+        card(t, "Payload (not JSON)", iconButton(t, "jwt-copy-payload", "copy", "Copy", (cx) => copy(cx, j.payloadText)), t[PART.payload])
           .child(div().p(10).text_size(12).font_family(mono()).text_color(t.foreground).child(j.payloadText)),
       );
     else out.push(this.json(t, "Payload", j.payload, "jwt-payload", now));
@@ -181,7 +184,7 @@ export class JwtTool {
         .child(div().min_w(0).text_color(color[l.kind]).child(l.text + (l.comma ? "," : "")))
         .when(Boolean(l.note), (el) => el.child(div().flex_1().min_w(0).pl(8).text_color(t.dim).truncate().child(`// ${l.note}`))),
     );
-    return card(t, title, iconButton(t, `${id}-copy`, "copy", `Copy ${title.toLowerCase()} JSON`, (cx) => copy(cx, pretty(value), `${title} JSON`)))
+    return card(t, title, iconButton(t, `${id}-copy`, "copy", `Copy ${title.toLowerCase()} JSON`, (cx) => copy(cx, pretty(value), `${title} JSON`)), t[PART[title.toLowerCase()]])
       .child(v_flex().py(8).text_size(12).font_family(mono()).children(lines));
   }
 
@@ -211,7 +214,7 @@ export class JwtTool {
     const r = verifyJwt(j, this.secret.value(), this.base64);
     const color = { ok: t.ansi2, bad: t.ansi1, none: t.ansi3, unsupported: t.dim, empty: t.dim }[r.state];
     const hs = HS_ALGS.includes(String(j.header?.alg ?? ""));
-    return card(t, "Signature", iconButton(t, "jwt-copy-sig", "copy", "Copy signature", (cx) => copy(cx, j.parts[2])))
+    return card(t, "Signature", iconButton(t, "jwt-copy-sig", "copy", "Copy signature", (cx) => copy(cx, j.parts[2])), t[PART.signature])
       .when(hs, (el) => el.child(this.secretRow(t)))
       .child(h_flex().px(10).py(8).gap(6).items_center().child(pill(t, r.text, color)));
   }
@@ -232,7 +235,7 @@ export class JwtTool {
         .cursor_pointer()
         .text_size(11.5)
         .font_family(mono())
-        .when(on, (el) => el.bg(t.selected).text_color(t.foreground))
+        .when(on, (el) => el.bg(wash(t[PART.header])).text_color(t.foreground))
         .when(!on, (el) => el.text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)))
         .on_click((_e, cx) => this.patch(this.header, (h) => { h.alg = a; }, cx))
         .child(a);
@@ -241,9 +244,9 @@ export class JwtTool {
     const exp = (secs) => (cx) => this.patch(this.payload, (p) => { p.exp = now() + secs; }, cx);
     const format = (cx) => { this.patch(this.header, () => {}, cx); this.patch(this.payload, () => {}, cx); };
 
-    const header = card(t, "Header", h_flex().gap(2).children([...HS_ALGS, "none"].map(algChip)))
+    const header = card(t, "Header", h_flex().gap(2).children([...HS_ALGS, "none"].map(algChip)), t[PART.header])
       .child(div().p(8).child(this.area(t, this.header)));
-    const payload = card(t, "Payload", iconButton(t, "jwt-format", "braces", "Format JSON", format))
+    const payload = card(t, "Payload", iconButton(t, "jwt-format", "braces", "Format JSON", format), t[PART.payload])
       .child(div().p(8).pb(0).child(this.area(t, this.payload)))
       .child(
         h_flex()
@@ -256,7 +259,7 @@ export class JwtTool {
           .child(textButton(t, "jwt-exp-7d", "exp +7d", exp(7 * 86400))),
       );
     const out = [header, payload];
-    if (HS_ALGS.includes(alg)) out.push(card(t, "Secret").child(this.secretRow(t)).child(div().h(8)));
+    if (HS_ALGS.includes(alg)) out.push(card(t, "Secret", null, t[PART.signature]).child(this.secretRow(t)).child(div().h(8)));
 
     const r = encodeJwt(this.header.value(), this.payload.value(), this.secret.value(), this.base64);
     if (r.error) {
@@ -278,9 +281,9 @@ export class JwtTool {
           .cursor_pointer()
           .tooltip("Click to copy")
           .on_click((_e, cx) => copy(cx, r.token, "JWT"))
-          .child(part(`${r.parts[0]}.`, t.ansi1))
-          .child(part(`${r.parts[1]}.`, t.ansi5))
-          .when(Boolean(r.parts[2]), (el) => el.child(part(r.parts[2], t.ansi6))),
+          .child(part(`${r.parts[0]}.`, t[PART.header]))
+          .child(part(`${r.parts[1]}.`, t[PART.payload]))
+          .when(Boolean(r.parts[2]), (el) => el.child(part(r.parts[2], t[PART.signature]))),
       ),
     );
     return out;

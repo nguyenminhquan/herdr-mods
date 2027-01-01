@@ -7,6 +7,7 @@ A folder of Markdown and text files, as a side panel or a floating window: a tre
 ## What you see
 
 - **List:** a 42px header with settings, new folder and new note. A search field. Folders first, A to Z, then notes, each with its name and when it last changed. A 30px footer with the number of notes, the folder, and the order: Recent or A–Z.
+- **Colors:** from the theme. Each top-level folder has one of `ansi1` to `ansi6`, picked by its name and different for up to six folders, and the notes and folders inside share it. Notes in no folder are gray. Saved is `ansi2`, Unsaved `ansi3`, and a conflict `blocked`.
 - **On hover:** buttons to preview, rename or delete a note, and to add a note or folder inside a folder.
 - **Open note:** takes the list's place. The header has a back arrow, the name, Saved or Unsaved, then find, preview, rename and delete, and Save when there is something to save.
 - **Window:** the same, 480 x 620, with `Esc close` in the list's header. Drag it by the header.

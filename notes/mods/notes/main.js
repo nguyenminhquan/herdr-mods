@@ -6,11 +6,13 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, TextareaState, Textarea, TextView, Editor, EditorState } from "gpui-base";
 import { appHome, checking, exec, home, readTextFile, writeTextFile, watchFolder, pickFolder, theme, settings, shared, setShared, nextCommand, notify, props, openOverlay, closeOverlay, window as win } from "herdr";
-import { EXT, ago, clean, leaf, title, parent, join, inside, template, editorFrom, listScript, readList, TRASH, trashPath } from "./lib.js";
+import { EXT, ago, clean, folderColors, leaf, title, parent, join, inside, template, editorFrom, listScript, readList, TRASH, topFolder, trashPath } from "./lib.js";
 import { keepBound } from "./bound-keys.js";
 
 // The copy last used. A panel and a window can both show, and both get every key command.
 let inUse = null;
+// A theme color thinned to a wash, to put behind text.
+const wash = (color) => `${color}26`;
 const SAVE_DELAY = 700; // the built-in editor saves this long after the last keystroke
 const icon = (name) => `mods/notes/${name}.svg`;
 const notesFolder = () => shared("notes.folder") || null;
@@ -866,7 +868,7 @@ export default class Notes extends View {
     return this.draggable(h_flex().id(`dir-${d}`).h(30).flex_none().pl(6 + depth * 16).pr(4).gap(6).items_center().rounded(7).cursor_pointer(), d, true, d, t)
       .on_click((_e, cx) => this.toggle(d, cx))
       .child(svg(icon(open ? "chevron-down" : "chevron-right")).size(12).flex_none().text_color(t.dim))
-      .child(svg(icon(open ? "folder-open" : "folder")).size(14).flex_none().text_color(t.muted))
+      .child(svg(icon(open ? "folder-open" : "folder")).size(14).flex_none().text_color(t[this.colors.get(topFolder(d, true))]))
       .child(div().flex_1().min_w(0).truncate().text_size(13).child(leaf(d)))
       .when(hovered, el => el
         .child(this.iconButton(`new-in-${d}`, "plus", "New note here", cx => { this.startName("note", d); cx.notify(); }, t))
@@ -878,10 +880,11 @@ export default class Notes extends View {
   noteRow(n, depth, t, showDir) {
     if (this.confirm?.path === n.path) return this.confirmRow(`confirm-${n.path}`, `Delete "${n.name}"?`, cx => this.remove(n.path, false, cx), t);
     const hovered = this.hover === n.path && !this.drag, selected = this.sel === n.path;
+    const color = t[this.colors.get(topFolder(n.path))] ?? t.muted;
     return this.draggable(h_flex().id(`note-${n.path}`).h(40).flex_none().pl(showDir ? 10 : 6 + depth * 16 + 18).pr(4).gap(6).items_center().rounded(7).cursor_pointer()
-        .when(selected, el => el.bg(t.selected)), n.path, false, n.dir, t)
+        .when(selected, el => el.bg(wash(color))), n.path, false, n.dir, t)
       .on_click((_e, cx) => this.open(n.path, cx))
-      .when(!showDir, el => el.child(svg(icon("note")).size(14).flex_none().text_color(selected ? t.accent : t.dim)))
+      .child(svg(icon("note")).size(14).flex_none().text_color(color))
       .child(v_flex().flex_1().min_w(0).gap(1)
         .child(div().truncate().text_size(13).font_medium().child(n.name))
         .child(div().truncate().text_size(11).text_color(t.dim).child(`${showDir && n.dir ? n.dir + " · " : ""}${ago(n.mtime)}`)))
@@ -913,7 +916,7 @@ export default class Notes extends View {
           .tooltip("All notes").on_click((_e, cx) => this.back(cx)).child("←"),
         v_flex().flex_1().min_w(0)
           .child(div().truncate().font_semibold().text_size(13).child(title(this.sel)))
-          .child(div().truncate().text_size(10.5).text_color(this.conflict ? t.blocked : this.dirty ? t.accent : t.dim).child(`${parent(this.sel) ? parent(this.sel) + " · " : ""}${state}`)),
+          .child(div().truncate().text_size(10.5).text_color(this.conflict ? t.blocked : this.dirty ? t.ansi3 : t.ansi2).child(`${parent(this.sel) ? parent(this.sel) + " · " : ""}${state}`)),
         showSave ? div().id("notes-save").h(24).px(10).mr(4).flex().flex_none().items_center().rounded(6).cursor_pointer().text_size(11.5)
           .bg(t.solid).text_color(t.solid_foreground).hover(s => s.opacity(0.88)).tooltip(`Save (${key("⌘S", "Ctrl+S")})`)
           .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click((_e, cx) => this.saveNow(cx)).child("Save") : div(),
@@ -956,6 +959,7 @@ export default class Notes extends View {
 
   listView(t) {
     const searching = Boolean(this.query.trim());
+    this.colors = folderColors([...this.folders.map(f => topFolder(f, true)), ...this.notes.map(n => topFolder(n.path))].filter(Boolean));
     const rows = searching ? this.matches().map(n => this.noteRow(n, 0, t, true)) : this.tree("", 0, [], t);
     return v_flex().flex_1().min_h(0).overflow_hidden()
       .child(this.header(t,

@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ago, clean, leaf, title, parent, join, inside, template, editorFrom, listScript, readList, TRASH, trashPath } from "../mods/notes/lib.js";
+import { ago, clean, folderColors, leaf, title, parent, join, inside, template, editorFrom, listScript, readList, TRASH, topFolder, trashPath } from "../mods/notes/lib.js";
 
 const temp = (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "notes-"));
@@ -34,6 +34,21 @@ test("times are short, with the year only when it's another one", () => {
   assert.deepEqual([before(5), before(300), before(7200), before(90000)], ["just now", "5m ago", "2h ago", "yesterday"]);
   assert.equal(ago(new Date(2026, 11, 28, 10).getTime(), now), "Dec 28");
   assert.equal(ago(new Date(2025, 0, 3).getTime(), now), "Jan 3, 2025");
+});
+
+test("everything in a top-level folder belongs to it", () => {
+  assert.deepEqual([topFolder("Garden", true), topFolder("Garden/old", true), topFolder("Garden/old/Tulips.md"), topFolder("Ideas.md")], ["Garden", "Garden", "Garden", null]);
+});
+
+test("up to six folders all have their own color, and then they repeat evenly", () => {
+  const names = ["Garden", "Recipes", "Trips", "Work", "Home", "Books", "Ideas", "Journal", "Health", "Música", "買い物", "2026"];
+  for (let n = 1; n <= 6; n++) assert.equal(new Set(folderColors(names.slice(0, n)).values()).size, n);
+  const count = {};
+  for (const c of folderColors([...names, ...names]).values()) { assert.match(c, /^ansi[1-6]$/); count[c] = (count[c] ?? 0) + 1; }
+  assert.deepEqual(Object.values(count), [2, 2, 2, 2, 2, 2]);
+  // The order they are found in doesn't matter, and a later one changes nothing before it.
+  assert.deepEqual(folderColors([...names].reverse()), folderColors(names));
+  assert.equal(folderColors(["Garden", "Work"]).get("Garden"), folderColors(["Garden"]).get("Garden"));
 });
 
 test("editor settings fall back to Herdr's editor, also from nvim", () => {

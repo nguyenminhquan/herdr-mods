@@ -96,7 +96,7 @@ export class ZoneClock {
     const out = card(t, "Time zone", [
       ...(shown ? [iconButton(t, "zone-copy", "copy", "Copy time with offset", (cx) => copy(cx, zoneIso(Date.now(), shown.offset)))] : []),
       ...(this.zone ? [iconButton(t, "zone-clear", "x", "Clear time zone", (cx) => this.clear(cx))] : []),
-    ]);
+    ], t.ansi6);
     // While searching, the matches take the clock's place, so they fit without scrolling.
     if (text) out.child(div().h(8));
     else if (this.error) out.child(message(this.error, t.ansi1));
@@ -125,7 +125,7 @@ export class ZoneClock {
           .pb(4)
           .items_end()
           .gap(8)
-          .child(div().text_size(26).font_semibold().font_family(mono()).text_color(t.foreground).child(time))
+          .child(div().text_size(26).font_semibold().font_family(mono()).text_color(t.ansi6).child(time))
           .child(div().pb(5).flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(place)),
       )
       .child(div().text_size(11.5).text_color(t.muted).child(`${date}  (${abbreviation}GMT${offsetText(offset)})  ·  ${compareOffset(offset, -new Date(ms).getTimezoneOffset())}`));

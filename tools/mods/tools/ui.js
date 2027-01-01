@@ -4,6 +4,8 @@ import { h_flex, v_flex } from "gpui-base";
 import { notify, settings } from "herdr";
 
 export const icon = (name) => `mods/tools/${name}.svg`;
+// A theme color thinned to a wash, to put behind text.
+export const wash = (color, alpha = "26") => color + alpha;
 export const mono = () => settings().font_family ?? "JetBrains Mono";
 
 export function copy(cx, text, what = String(text)) {
@@ -50,7 +52,8 @@ export function textButton(t, id, label, action, iconName) {
     .child(label);
 }
 
-export function card(t, title, right) {
+// `color`: a dot before the title.
+export function card(t, title, right, color) {
   const head = h_flex()
     .h(30)
     .px(10)
@@ -59,6 +62,7 @@ export function card(t, title, right) {
     .items_center()
     .border_b(1)
     .border_color(t.border)
+    .when(Boolean(color), (el) => el.child(div().size(6).flex_none().rounded(3).bg(color)))
     .child(div().text_size(11.5).font_semibold().text_color(t.muted).child(title))
     .child(div().flex_1());
   return v_flex()

@@ -15,6 +15,8 @@ A 460 x 600 window on the theme's `surface` color.
 - **JWT, Encode:** the header and payload as editable JSON, buttons for the algorithm and expiry, the secret, and the signed token in three colors.
 - **Generate:** a UUID v4, then a password with its strength in bits, its length (− and +, or 16, 24, 32, 64), the kinds of characters to use, and a switch to avoid look-alikes. Each has a button for a new one.
 
+- **Colors:** from the theme. The picked tab is tinted: Epoch `ansi3`, JWT `ansi5`, Generate `ansi2`. Each card has a dot. The header, payload and signature of a token are `ansi1`, `ansi5` and `ansi6`, on their cards and in the signed token. UUIDs and passwords are plain.
+
 ## How it behaves
 
 - It opens with the input focused, ready to paste. The shortcut again, or Esc, closes it.

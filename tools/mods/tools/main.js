@@ -9,12 +9,12 @@ import { keepBound } from "./bound-keys.js";
 import { EpochTool } from "./epoch.js";
 import { JwtTool } from "./jwt.js";
 import { GenerateTool } from "./generate.js";
-import { icon } from "./ui.js";
+import { icon, wash } from "./ui.js";
 
 const TOOLS = [
-  { id: "epoch", name: "Epoch", icon: "clock", make: () => new EpochTool() },
-  { id: "jwt", name: "JWT", icon: "key", make: () => new JwtTool() },
-  { id: "generate", name: "Generate", icon: "dices", make: () => new GenerateTool() },
+  { id: "epoch", name: "Epoch", icon: "clock", color: "ansi3", make: () => new EpochTool() },
+  { id: "jwt", name: "JWT", icon: "key", color: "ansi5", make: () => new JwtTool() },
+  { id: "generate", name: "Generate", icon: "dices", color: "ansi2", make: () => new GenerateTool() },
 ];
 
 function find(node, id) {
@@ -127,7 +127,7 @@ export default class Tools extends View {
                 .cursor_pointer()
                 .text_size(12)
                 .font_medium()
-                .when(on, (el) => el.bg(t.selected).text_color(t.foreground))
+                .when(on, (el) => el.bg(wash(t[tool.color])).text_color(t[tool.color]))
                 .when(!on, (el) => el.text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)))
                 .on_click((_e, cx) => this.pick(tool.id, cx))
                 .child(svg(icon(tool.icon)).size(13))

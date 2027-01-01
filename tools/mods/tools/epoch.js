@@ -44,7 +44,7 @@ export class EpochTool {
     const now = Date.now();
     const sec = Math.floor(now / 1e3);
     const nowDate = new Date(now);
-    const live = card(t, "Current epoch", iconButton(t, "epoch-copy-now", "copy", "Copy seconds", (cx) => copy(cx, sec)))
+    const live = card(t, "Current epoch", iconButton(t, "epoch-copy-now", "copy", "Copy seconds", (cx) => copy(cx, sec)), t.ansi3)
       .child(
         h_flex()
           .id("epoch-now")
@@ -56,7 +56,7 @@ export class EpochTool {
           .cursor_pointer()
           .tooltip("Click to copy")
           .on_click((_e, cx) => copy(cx, sec))
-          .child(div().text_size(26).font_semibold().font_family(mono()).text_color(t.foreground).child(String(sec)))
+          .child(div().text_size(26).font_semibold().font_family(mono()).text_color(t.ansi3).child(String(sec)))
           .child(div().pb(5).text_size(11.5).text_color(t.dim).child("seconds")),
       )
       .child(
@@ -64,7 +64,7 @@ export class EpochTool {
       );
 
     const r = readTime(this.input.value(), now);
-    const convert = card(t, "Convert")
+    const convert = card(t, "Convert", null, t.ansi2)
       .child(
         h_flex()
           .p(8)
