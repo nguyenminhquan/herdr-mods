@@ -1,0 +1,17 @@
+{
+  "global": {
+    "cmd-shift-y": "mod.open:notes",
+    "ctrl-shift-y": "mod.open:notes"
+  },
+  "mod:notes": {
+    "cmd-n": "notes.new",
+    "cmd-shift-n": "notes.new-folder",
+    "cmd-e": "notes.preview",
+    "cmd-,": "notes.settings",
+    "ctrl-n": "notes.new",
+    "ctrl-shift-n": "notes.new-folder",
+    "ctrl-e": "notes.preview",
+    "ctrl-,": "notes.settings",
+    "f2": "notes.rename"
+  }
+}

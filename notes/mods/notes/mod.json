@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "Notes",
+  "focusable": true,
+  "overlay": { "kind": "window", "key": "notes", "width": 480, "height": 620 },
+  "palette": [
+    { "title": "Notes", "command": "mod.open", "args": { "name": "notes" }, "words": "markdown text write search folder" }
+  ]
+}
