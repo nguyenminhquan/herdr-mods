@@ -81,13 +81,22 @@ export class ZoneClock {
     cx.notify();
   }
 
+  clear(cx) {
+    this.zone = null;
+    this.now = null;
+    this.error = null;
+    try { localStorage.removeItem(KEY); } catch {}
+    cx.notify();
+  }
+
   render(t, ms) {
     const text = this.input.value().trim();
     const shown = this.now?.zone === this.zone ? this.now : null;
     const message = (words, color) => div().px(12).py(10).text_size(12).text_color(color).child(words);
-    const out = card(t, "Time zone", shown
-      ? iconButton(t, "zone-copy", "copy", "Copy time with offset", (cx) => copy(cx, zoneIso(Date.now(), shown.offset)))
-      : null);
+    const out = card(t, "Time zone", [
+      ...(shown ? [iconButton(t, "zone-copy", "copy", "Copy time with offset", (cx) => copy(cx, zoneIso(Date.now(), shown.offset)))] : []),
+      ...(this.zone ? [iconButton(t, "zone-clear", "x", "Clear time zone", (cx) => this.clear(cx))] : []),
+    ]);
     // While searching, the matches take the clock's place, so they fit without scrolling.
     if (text) out.child(div().h(8));
     else if (this.error) out.child(message(this.error, t.ansi1));

@@ -19,7 +19,7 @@ A 460 x 600 window on the theme's `surface` color.
 
 - It opens with the input focused, ready to paste. The shortcut again, or Esc, closes it.
 - A number is read as seconds, milliseconds, microseconds or nanoseconds by its size. A date without a zone is local. A line says how the input was read.
-- The zone search takes a city, country, area or zone name ("Tokyo", "Vietnam", "Pacific", "UTC") and lists up to six in place of the clock. Click one, or press Enter for the first. The choice is kept.
+- The zone search takes a city, country, area or zone name ("Tokyo", "Vietnam", "Pacific", "UTC") and lists up to six in place of the clock. Click one, or press Enter for the first. The choice is kept until another is picked or the card's × clears it.
 - Clicking the zone's time copies it with its offset, as `2026-12-31T11:41:22-05:00`.
 - Clicking any result row copies it, and a notification says so.
 - Times in a JWT (`exp`, `nbf`, `iat`, `auth_time`, `updated_at`) are spelled out beside the number, and expiry counts live.
