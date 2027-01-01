@@ -44,5 +44,5 @@ test("a save right after another is seen too", async () => {
 
 test("every mod that binds keys has the same copy of this", () => {
   const read = (mod) => fs.readFileSync(new URL(`../../${mod}/mods/${mod}/bound-keys.js`, import.meta.url), "utf8");
-  for (const mod of ["tools", "notes"]) assert.equal(read(mod), read("scratchpad"), mod);
+  for (const mod of ["tools", "notes", "todo"]) assert.equal(read(mod), read("scratchpad"), mod);
 });

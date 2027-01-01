@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "Todo",
+  "focusable": true,
+  "overlay": { "kind": "window", "key": "todo", "width": 420, "height": 560 },
+  "palette": [
+    { "title": "Todo", "command": "mod.open", "args": { "name": "todo" }, "words": "task checklist add link url" }
+  ]
+}

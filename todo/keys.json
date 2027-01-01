@@ -1,0 +1,6 @@
+{
+  "global": {
+    "cmd-shift-a": "mod.open:todo",
+    "ctrl-shift-a": "mod.open:todo"
+  }
+}
