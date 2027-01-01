@@ -1,7 +1,7 @@
 // Reading what was typed, and naming links.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GROUPS, dropSpot, groupOf, inGroup, moveItem, nextGroup, parseEntry, normalizeUrl, siteColor, siteName, urlLabel, slackDeepLink, slackTeam } from "../mods/todo/lib.js";
+import { GROUPS, dropSpot, groupOf, inGroup, nextGroup, parseEntry, normalizeUrl, readForm, siteColor, siteName, urlLabel, slackDeepLink, slackTeam } from "../mods/todo/lib.js";
 
 test("a link alone makes an item named from it", () => {
   const url = "https://github.com/acme/web-shop/pull/12/files";
@@ -110,18 +110,6 @@ test("items are in their group, done ones last, and older ones are for later", (
   assert.equal(nextGroup({}).id, "today");
 });
 
-test("an item moves to a group's end, or before another item", () => {
-  const move = (...args) => GROUPS.map((g) => ids(moveItem(LIST, ...args), g.id));
-  assert.deepEqual(move("a", "week"), ["dc", "ba", "ef"]);
-  assert.deepEqual(move("b", "today", "d"), ["abdc", "", "ef"]);
-  assert.deepEqual(move("d", "today", "a"), ["dac", "b", "ef"]);
-  assert.deepEqual(move("f", "later", "e"), ["adc", "b", "fe"]);
-  // Before itself, or an item that's gone: nothing is lost.
-  assert.equal(moveItem(LIST, "a", "week", "a"), LIST);
-  assert.equal(moveItem(LIST, "x", "week"), LIST);
-  assert.equal(moveItem(LIST, "a", "week", "x").length, LIST.length);
-});
-
 // Drawn as the panel does: a heading of 30 for each group, then 20 for each item, or for "Nothing here".
 function drawn(list) {
   const boxes = new Map();
@@ -166,18 +154,14 @@ test("an empty group can be dropped on, and past the end is the last group", () 
   assert.deepEqual(at(list, "a", 999), { group: "later", before: null, after: null });
 });
 
-test("from anywhere to anywhere, it ends up at its line and nothing else changes order", () => {
-  for (const { id } of LIST) {
-    const { boxes, end } = drawn(LIST);
-    for (let y = 0; y < end; y += 3) {
-      const spot = dropSpot(LIST, id, y, boxes);
-      if (!spot) continue;
-      const after = moveItem(LIST, id, spot.group, spot.before), group = inGroup(after, spot.group).map((i) => i.id), me = group.indexOf(id);
-      if (spot.before) assert.equal(group[me + 1], spot.before, `${id} at ${y}`);
-      else if (spot.after) assert.equal(group[me - 1], spot.after, `${id} at ${y}`);
-      const others = (list) => GROUPS.map((g) => inGroup(list, g.id).map((i) => i.id).filter((i) => i !== id).join(""));
-      assert.deepEqual(others(after), others(LIST));
-      assert.notDeepEqual(GROUPS.map((g) => ids(after, g.id)), GROUPS.map((g) => ids(LIST, g.id)), `${id} at ${y} moves`);
-    }
-  }
+test("the edit form changes only what was changed in it", () => {
+  const item = { text: "doc", url: "notes/x.md" };
+  assert.deepEqual(readForm(item, "doc", "notes/x.md"), item);
+  assert.deepEqual(readForm(item, "the doc", "notes/x.md"), { text: "the doc", url: "notes/x.md" });
+  assert.deepEqual(readForm(item, "doc", "x.test/a"), { text: "doc", url: "https://x.test/a" });
+  assert.deepEqual(readForm(item, "doc", ""), { text: "doc", url: "" });
+  // A link typed into the text becomes the item's, unless it has one. A link alone names it.
+  assert.deepEqual(readForm({ text: "a", url: "" }, "a https://x.test/b", ""), { text: "a", url: "https://x.test/b" });
+  assert.deepEqual(readForm({ text: "a", url: "" }, "", "https://github.com/acme/web-shop/pull/12"), { text: "web-shop PR #12", url: "https://github.com/acme/web-shop/pull/12" });
+  assert.equal(readForm(item, " ", "").text, "");
 });

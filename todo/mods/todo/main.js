@@ -1,33 +1,90 @@
 // Todo: a simple checklist in the right panel, beside Notes, or a window (mod.open).
-// Items live in shared state ("todo.items"), so every layout has the same ones and they
-// persist in shared.json across restarts. Each has text, an optional link, and a group:
-// Today, This week or Later. Drag an item to move it.
+// The list is a Markdown file, todo/todo.md in the app's folder, which agents and people
+// change too (todo-file.js). Each item has text, an optional link, and a group: Today,
+// This week or Later. Drag an item to move it.
 // Enter adds, and a pasted link becomes an item named from it (lib.js); click the box to
 // toggle; double-click text to edit; hover for delete.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { appHome, checking, closeOverlay, exec, home, nextCommand, props, readTextFile, settings, setShared, shared, theme, window } from "herdr";
-import { GROUPS, dropSpot, groupOf, inGroup, moveItem, nextGroup, normalizeUrl, parseEntry, siteColor, siteName, slackDeepLink, slackTeam, urlLabel } from "./lib.js";
+import { appHome, checking, closeOverlay, exec, home, nextCommand, notify, props, readTextFile, settings, setShared, shared, theme, watchFolder, window, writeTextFile } from "herdr";
+import { GROUPS, dropSpot, groupOf, inGroup, nextGroup, parseEntry, readForm, siteColor, siteName, slackDeepLink, slackTeam } from "./lib.js";
 import { keepBound } from "./bound-keys.js";
+import { addItems, clearDone, editItem, firstText, moveItem, parseTodo, removeItem, saveChange, setDone } from "./todo-file.js";
+import { MARKER, skillPlaces, skillState, skillText } from "./skill.js";
 
-const KEY = "todo.items";
+// A folder of its own: watching the whole app folder would wake this for every file in it.
+const folder = () => `${appHome()}/todo`;
+const file = () => `${folder()}/todo.md`;
+// Shared state: the list from before it was a file, left there as a backup, and whether it
+// was copied.
+const OLD = "todo.items", MOVED = "todo.moved";
 // How far the pointer moves, in px, before a press is a drag. Less is a click.
 const DRAG_FROM = 4;
 // A theme color thinned to a wash, to put behind text.
 const wash = (color, alpha = "26") => color + alpha;
 const colorOf = (t, group) => t[GROUPS.find((g) => g.id === group).color];
 const icon = (name) => `mods/todo/${name}.svg`;
-const items = () => shared(KEY) ?? [];
-const save = (list) => setShared(KEY, list);
-const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+const said = (e) => String(e?.message ?? e);
 const mac = () => window()?.platform === "macos";
 // Where Slack's desktop app keeps the workspaces signed in to.
 const slackState = () => `${home()}/${mac() ? "Library/Application Support" : ".config"}/Slack/storage/root-state.json`;
 
+// The file's text. Without a file it is made first, from the old list the first time.
+async function readList() {
+  const text = await readTextFile(file());
+  const first = firstText({ text, moved: shared(MOVED) === true, old: shared(OLD) ?? [] });
+  if (first === null) return text;
+  await run("mkdir", ["-p", folder()]);
+  let now = first;
+  try { await writeTextFile(file(), first, null); } catch (e) {
+    // The panel and the window can both start it: then the other one's is there.
+    now = await readTextFile(file());
+    if (now === null) throw e;
+  }
+  setShared(MOVED, true);
+  return now;
+}
+
+async function run(program, args) {
+  const done = await exec(program, args);
+  if (done.code !== 0) throw new Error(done.stderr.trim());
+}
+
+// Where the skill goes on this computer: only to agents that are here.
+async function places() {
+  const dirs = { claude: `${home()}/.claude`, agents: `${home()}/.agents`, codex: `${home()}/.codex` };
+  const there = (await exec("ls", ["-d", ...Object.values(dirs)])).stdout.split("\n");
+  return skillPlaces(home(), Object.fromEntries(Object.entries(dirs).map(([name, dir]) => [name, there.includes(dir)])));
+}
+
+// Adds the skill, or brings it up to date. Each file is read right before, as two of these
+// folders can be the same one, and someone's own skill stays as it is.
+async function connect() {
+  const wanted = skillText(file());
+  for (const path of await places()) {
+    const text = await readTextFile(path);
+    if (text === wanted || (text !== null && !text.includes(MARKER))) continue;
+    await run("mkdir", ["-p", path.replace(/\/[^/]*$/, "")]);
+    await writeTextFile(path, wanted, text);
+  }
+}
+
+async function disconnect() {
+  for (const path of await places()) {
+    if (!(await readTextFile(path))?.includes(MARKER)) continue;
+    await run("rm", [path]);
+    await exec("rmdir", [path.replace(/\/[^/]*$/, "")]); // stays when something else is in it
+  }
+}
+
 export default class Todo extends View {
   init(_props, cx) {
     this.overlay = props()?.overlay ?? null;
-    this.editing = null;
+    this.list = [];
+    this.loaded = false;
+    this.wrong = {}; // what last went wrong with each of read, save and skill
+    this.agents = "none"; // whether agents have the skill (skillState)
+    this.editing = null; // the id of the item in the form, which was `this.edited`
     this.hovered = null;
     // The item pressed on: { id, from }, and once it moves { at, spot }: the pointer in this
     // panel, and where the item would land.
@@ -43,6 +100,71 @@ export default class Todo extends View {
     this.editInput.on("submit", commit);
     this.editUrl.on("submit", commit);
     if (this.overlay) this.openWindow(cx);
+    // `herdr-app check` runs this for real, without the old list: leave the file alone then.
+    if (!checking()) {
+      this.follow(cx);
+      this.skill(cx);
+    }
+  }
+
+  // Shows the file, and again whenever something changes it.
+  follow(cx) {
+    cx.spawn(async (cx) => {
+      // Herdr drops what a mod asks for as its layout is switched to: no answer ever comes.
+      // Timers keep going, so ask a little later, and don't wait for any answer forever.
+      await cx.sleep(50);
+      const within = (ms, answer) => Promise.race([answer, cx.sleep(ms).then(() => { throw new Error("no answer"); })]);
+      for (;;) {
+        // Watch first, then read, so nothing is missed in between.
+        const watch = watchFolder(folder()), changed = watch.then(() => 0, () => 1000);
+        try {
+          this.list = parseTodo(await within(5000, readList()));
+          this.loaded = true;
+          this.wrong.read = null;
+        } catch (e) { this.wrong.read = `Can’t read todo.md: ${said(e)}`; }
+        cx.notify();
+        // Without a folder to watch yet, or when a watch ends quietly, look again by itself.
+        const wait = await Promise.race([changed, cx.sleep(30000).then(() => 0)]);
+        watch.cancel();
+        if (wait) await cx.sleep(wait);
+      }
+    });
+  }
+
+  // Does something with the skill, if asked, and looks how it is now.
+  skill(cx, act = null, done = () => {}) {
+    cx.spawn(async (cx) => {
+      await cx.sleep(50); // as in follow()
+      try {
+        if (act) {
+          await act();
+          this.wrong.skill = null;
+          done();
+        }
+      } catch (e) { this.wrong.skill = `Can’t change the agents’ skill: ${said(e)}`; }
+      try { this.agents = skillState(await Promise.all((await places()).map((path) => readTextFile(path))), skillText(file())); } catch {}
+      cx.notify();
+    });
+  }
+
+  // Every change goes through here: `fn` takes the file's text and returns the new one.
+  // `after` hears whether it was saved.
+  change(cx, fn, after = () => {}) {
+    if (checking()) return;
+    cx.spawn(async (cx) => {
+      let ok = true;
+      try {
+        const write = (text, expected) => writeTextFile(file(), text, expected);
+        this.list = parseTodo(await saveChange({ read: readList, write, change: fn }));
+        this.loaded = true;
+        this.wrong = {};
+      } catch (e) {
+        ok = false;
+        this.wrong.save = `Can’t save todo.md: ${said(e)}`;
+      }
+      after(ok);
+      cx.notify();
+    });
   }
 
   // Ready to type or paste into, and Esc closes it from anywhere inside.
@@ -68,9 +190,9 @@ export default class Todo extends View {
   }
 
   add(cx) {
-    const made = parseEntry(this.input.value());
+    const typed = this.input.value(), made = parseEntry(typed), group = this.group;
     if (made.length) {
-      save([...items(), ...made.map((i) => ({ id: newId(), ...i, done: false, group: this.group }))]);
+      this.change(cx, (text) => addItems(text, made, group), (ok) => { if (!ok && !this.input.value()) this.input.set_value(typed); });
       this.input.set_value("");
     }
     this.input.focus();
@@ -95,7 +217,7 @@ export default class Todo extends View {
     if (!d.at && Math.hypot(x - d.from.x, y - d.from.y) < DRAG_FROM) return;
     const at = e.local_position, { width, height } = e.bounds, out = 24;
     const inside = at.x > -out && at.x < width + out && at.y > -out && at.y < height + out;
-    this.drag = { ...d, at: { ...at, width }, spot: inside ? dropSpot(items(), d.id, y, this.boxes) : null };
+    this.drag = { ...d, at: { ...at, width }, spot: inside ? dropSpot(this.list, d.id, y, this.boxes) : null };
     cx.notify();
   }
 
@@ -103,7 +225,7 @@ export default class Todo extends View {
     const d = this.drag;
     if (!d) return;
     this.drag = null;
-    if (d.spot) save(moveItem(items(), d.id, d.spot.group, d.spot.before));
+    if (d.spot) this.change(cx, (text) => moveItem(text, d.id, d.spot.group, d.spot.before));
     cx.notify();
   }
 
@@ -131,8 +253,6 @@ export default class Todo extends View {
     }));
   }
 
-  update(id, patch) { save(items().map((i) => (i.id === id ? { ...i, ...patch } : i))); }
-  remove(id) { save(items().filter((i) => i.id !== id)); }
   // Web links open in the browser, and Slack's in its desktop app at the channel or
   // message when that can be worked out. Other kinds (mailto:, obsidian:) go to the system.
   open(url, cx) {
@@ -149,26 +269,34 @@ export default class Todo extends View {
   }
 
   startEdit(item, cx) {
-    if (this.editing && this.editing !== item.id) this.commitEdit(cx);
+    // Another one is open: this one's turn is when that is saved.
+    if (this.editing && this.editing !== item.id) return this.commitEdit(cx, () => this.openForm(item));
+    this.openForm(item);
+    cx.notify();
+  }
+
+  openForm(item) {
     this.editing = item.id;
+    this.edited = item;
+    this.alike = this.list.filter((i) => i.text === item.text && i.url === item.url).length;
     this.editGroup = groupOf(item);
     this.editInput.set_value(item.text);
     this.editUrl.set_value(item.url ?? "");
     this.editInput.focus();
-    cx.notify();
   }
 
-  commitEdit(cx) {
-    if (!this.editing) return;
-    const url = normalizeUrl(this.editUrl.value());
-    // A link typed into the text becomes the item's, unless it has one.
-    const raw = this.editInput.value().trim(), read = url ? [] : parseEntry(raw);
-    const typed = read.length === 1 ? read[0] : { text: raw, url };
-    const text = typed.text || (url && urlLabel(url));
-    if (text) this.update(this.editing, { text, url: typed.url, group: this.editGroup });
-    else this.remove(this.editing);
-    this.editing = null;
-    cx.notify();
+  commitEdit(cx, next = () => {}) {
+    // Saving gives the item a new id, so a second Enter meanwhile would add it again.
+    if (!this.editing || this.saving) return;
+    const id = this.editing, was = this.edited, alike = this.alike;
+    const to = { ...readForm(was, this.editInput.value(), this.editUrl.value()), group: this.editGroup, done: was.done, from: groupOf(was), alike };
+    this.saving = true;
+    this.change(cx, (list) => (to.text ? editItem(list, id, to) : removeItem(list, id, alike)), (ok) => {
+      this.saving = false;
+      if (!ok) return; // the form stays, with what was typed
+      if (this.editing === id) this.editing = null;
+      next();
+    });
   }
 
   field(state, t, focused) {
@@ -183,7 +311,7 @@ export default class Todo extends View {
       .border_color(item.done ? color : wash(color, "99")).bg(item.done ? wash(color, "99") : t.background)
       .cursor_pointer().when(!item.done, (el) => el.hover((s) => s.bg(wash(color))))
       .flex().items_center().justify_center()
-      .on_click((_e, cx) => { this.update(item.id, { done: !item.done }); cx.notify(); })
+      .on_click((_e, cx) => this.change(cx, (text) => setDone(text, item.id, !item.done)))
       .when(item.done, (el) => el.child(svg(icon("check")).size(11).text_color(t.background)));
 
     const body = editing
@@ -220,9 +348,9 @@ export default class Todo extends View {
       .child(svg(icon(name)).size(13));
     const actions = h_flex().flex_none().gap(2)
       .when(this.hovered !== item.id || editing || Boolean(this.drag?.at), (el) => el.invisible())
-      .child(action("move", "move", `Move to ${nextGroup(item).name}`, t.foreground, (cx) => { save(moveItem(items(), item.id, nextGroup(item).id)); cx.notify(); }))
+      .child(action("move", "move", `Move to ${nextGroup(item).name}`, t.foreground, (cx) => this.change(cx, (text) => moveItem(text, item.id, nextGroup(item).id, null))))
       .child(action("edit", "pencil", "Edit", t.foreground, (cx) => this.startEdit(item, cx)))
-      .child(action("del", "trash", "Delete", t.blocked, (cx) => { this.remove(item.id); cx.notify(); }));
+      .child(action("del", "trash", "Delete", t.blocked, (cx) => this.change(cx, (text) => removeItem(text, item.id))));
 
     const moving = Boolean(this.drag?.at), spot = this.drag?.spot;
     return this.track(h_flex(), item.id).id(`row-${item.id}`).relative().min_h(32).px(10).gap(8).items_center()
@@ -241,6 +369,8 @@ export default class Todo extends View {
   // A group's heading and items. Always drawn, so an empty one can be dropped on.
   section(group, list, t) {
     const mine = inGroup(list, group.id), open = mine.filter((i) => !i.done).length;
+    // Changed or deleted in the file while it is in the form: the form stays, and saves it as new.
+    const lost = Boolean(this.editing) && groupOf(this.edited) === group.id && !list.some((i) => i.id === this.editing);
     const spot = this.drag?.spot, here = spot?.group === group.id, color = t[group.color];
     return this.track(v_flex(), group.id).id(`group-${group.id}`).flex_none().pb(6)
       .child(h_flex().relative().h(28).px(10).gap(6).items_center().text_size(11.5)
@@ -249,13 +379,14 @@ export default class Todo extends View {
         .when(open > 0, (el) => el.child(div().h(16).px(6).flex().items_center().rounded(8).bg(wash(color)).text_size(10.5).text_color(color).child(String(open))))
         // First in the group: nothing of its kind is there to draw the line at.
         .when(here && !spot.before && !spot.after, (el) => el.child(this.line(t, "bottom"))))
-      .when(!mine.length, (el) => el.child(div().px(10).pt(4).pb(4).text_size(11.5).text_color(t.dim).child("Nothing here")))
+      .when(lost, (el) => el.child(this.row(this.edited, t)))
+      .when(!mine.length && !lost && this.loaded, (el) => el.child(div().px(10).pt(4).pb(4).text_size(11.5).text_color(t.dim).child("Nothing here")))
       .children(mine.map((i) => this.row(i, t)));
   }
 
   // The dragged item as a small label just under the pointer, clear of the line above it.
   lifted(t) {
-    const at = this.drag?.at, item = at && items().find((i) => i.id === this.drag.id);
+    const at = this.drag?.at, item = at && this.list.find((i) => i.id === this.drag.id);
     if (!item) return null;
     const zoom = settings().zoom, wide = 220;
     return h_flex().absolute().left(Math.max(4, Math.min(at.x / zoom + 12, at.width / zoom - wide - 8))).top(at.y / zoom + 12)
@@ -274,11 +405,30 @@ export default class Todo extends View {
         : `Enter adds “${made[0].text}” · ${siteName(made[0].url)}`));
   }
 
+  // Whether agents know about the list, and the button that tells them.
+  agentsLine(t) {
+    const tell = () => notify({ title: "Agents connected", body: "Say “add … to my todos”, or type /todo. If a session doesn’t know it yet, restart it." });
+    const [says, name, act, done] = {
+      off: ["Let your agents manage this list", "Connect agents", connect, tell],
+      on: ["Agents connected", "Disconnect", disconnect],
+      old: ["Agents connected", "Update", connect, tell],
+      taken: ["Another skill is named “todo”"],
+      beside: ["Another skill is named “todo” too", "Disconnect", disconnect],
+    }[this.agents] ?? [];
+    if (!says) return null;
+    return h_flex().h(32).flex_none().pl(12).pr(6).gap(8).items_center().border_t(1).border_color(t.border).text_size(11.5).text_color(t.dim)
+      .child(div().flex_1().min_w(0).truncate().child(says))
+      .when(Boolean(act), (el) => el.child(div().id("agents").flex_none().px(6).h(22).flex().items_center().rounded(5).cursor_pointer()
+        .text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground))
+        .on_click((_e, cx) => this.skill(cx, act, done)).child(name ?? "")));
+  }
+
   render() {
     const t = theme();
+    const agents = this.agentsLine(t);
     const hint = this.hint(t), lifted = this.lifted(t);
     const stop = (_e, cx) => cx.stop_propagation();
-    const list = items();
+    const list = this.list;
     const open = list.filter((i) => !i.done), done = list.filter((i) => i.done);
     return v_flex().id("todo-root")
       .when(Boolean(this.overlay), (el) => el.key_context("TodoWindow").track_focus(this.handle))
@@ -295,7 +445,7 @@ export default class Todo extends View {
         .when(done.length > 0, (el) => el.child(
           div().id("clear-done").px(8).h(24).flex().items_center().rounded(5).text_size(12).text_color(t.muted)
             .hover((s) => s.bg(t.hover).text_color(t.foreground))
-            .on_click((_e, cx) => { save(open); cx.notify(); })
+            .on_click((_e, cx) => this.change(cx, clearDone))
             .child(`Clear ${done.length} done`)))
         .when(Boolean(this.overlay), (el) => el.child(div().text_size(11).text_color(t.dim).child("Esc close"))))
       // A window moves when dragged by its header. Below it a drag selects text instead.
@@ -305,9 +455,11 @@ export default class Todo extends View {
           .bg(t.background).text_size(12.5).text_color(t.foreground))
         .child(h_flex().items_center().child(div().pl(3).pr(4).text_size(11.5).text_color(t.dim).child("Add to"))
           .child(this.groups(t, "to", this.group, (g, cx) => this.pick(g, cx))))
-        .when(Boolean(hint), (el) => el.child(hint)))
+        .when(Boolean(hint), (el) => el.child(hint))
+        .children(Object.values(this.wrong).filter(Boolean).map((why) => div().px(3).text_size(11.5).text_color(t.blocked).child(why))))
       .child(v_flex().id("todo-list").flex_1().min_h(0).px(4).pb(8).overflow_y_scrollbar()
-        .children(GROUPS.map((g) => this.section(g, list, t)))))
+        .children(GROUPS.map((g) => this.section(g, list, t))))
+      .when(Boolean(agents), (el) => el.child(agents)))
       .when(Boolean(lifted), (el) => el.child(lifted));
   }
 }

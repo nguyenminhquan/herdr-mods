@@ -18,15 +18,6 @@ export function inGroup(list, group) {
 // The group after an item's, and after the last the first again.
 export const nextGroup = (item) => GROUPS[(GROUPS.findIndex((g) => g.id === groupOf(item)) + 1) % GROUPS.length];
 
-// The list with an item put in a group: before the item `before`, else at the group's end.
-export function moveItem(list, id, group, before = null) {
-  const item = list.find((i) => i.id === id);
-  if (!item || before === id) return list;
-  const rest = list.filter((i) => i.id !== id);
-  const at = rest.findIndex((i) => i.id === before);
-  return at < 0 ? [...rest, { ...item, group }] : [...rest.slice(0, at), { ...item, group }, ...rest.slice(at)];
-}
-
 // Where an item dragged to height `y` lands: { group, before, after }, `before` or `after`
 // being the item its line is drawn at. `boxes` has the { top, bottom } of each group and
 // item as drawn. Null where it already is. Done items stay last, so an open one is placed
@@ -84,6 +75,15 @@ export function parseEntry(raw) {
   // The first is the item's link; any others stay in the text as they are.
   const words = text.replace(links[0], " ").replace(/\(\s*\)|\[\s*\]/g, " ").replace(/\s+/g, " ").replace(/\s+([.,;!?)])/g, "$1");
   return [{ text: words.trim().replace(/\s*[:–—-][.,;]?$/, ""), url: links[0] }];
+}
+
+// What the edit form says an item is now. A link it had stays as written unless it was changed,
+// and a link typed into the text becomes the item's, unless it has one.
+export function readForm(item, rawText, rawUrl) {
+  const text = rawText.trim(), was = item.url ?? "", url = rawUrl.trim() === was ? was : normalizeUrl(rawUrl);
+  if (url) return { text: text || urlLabel(url), url };
+  const read = parseEntry(text);
+  return read.length === 1 ? read[0] : { text, url };
 }
 
 const linkItem = (url) => ({ text: urlLabel(url), url });

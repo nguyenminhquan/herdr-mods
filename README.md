@@ -9,7 +9,7 @@ My layout, mods and theme for the Herdr desktop app.
 | [`claude-history`](claude-history) | Mod: find any past Claude Code session on this computer and resume it ([recipe](claude-history/RECIPE.md)) |
 | [`notes`](notes) | Mod: a folder of Markdown notes with search and an editor, as a side panel or a window ([recipe](notes/RECIPE.md)) |
 | [`scratchpad`](scratchpad) | Mod: write a message in peace, then send it to an agent ([recipe](scratchpad/RECIPE.md)) |
-| [`todo`](todo) | Mod: a checklist for today, this week and later, where a pasted link becomes an item with a name ([recipe](todo/RECIPE.md)) |
+| [`todo`](todo) | Mod: a checklist for today, this week and later, where a pasted link becomes an item with a name, and which your agents can manage ([recipe](todo/RECIPE.md)) |
 | [`tools`](tools) | Mod: a window with a timestamp converter, a time zone clock, a JWT reader and signer, and a UUID and password generator ([recipe](tools/RECIPE.md)) |
 | [`workdesk`](workdesk) | Layout: `better-sidebar` with Herdr's current look, in `grovebox`, with room for more side panels ([recipe](workdesk/RECIPE.md)) |
 
