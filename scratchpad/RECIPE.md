@@ -38,7 +38,7 @@ A 600 x 340 window, 12px padding and 10px between rows, on the theme's `popover`
 - `hc send` presses Enter after the text. That is why the target must come from `agents()`.
 - Compare targets by `address`, not by terminal id, so agents on other machines match too.
 - Bind the keys in the context `Scratchpad > Input`. A plain `Scratchpad` context loses to the text box and to global shortcuts such as Shift+Enter.
-- Bind them once per app run (a flag on `globalThis`), because the module runs again on reload.
+- Herdr drops the keys a mod bound whenever `keys.json` is saved. `bound-keys.js` binds them each time the mod starts and again when that file changes. Don't guard the binding with a flag: the keys would never come back.
 - A window and a tab can be open together. Only the one being typed in may act on a command.
 - Herdr focuses a new tab's pane shortly after `init`, so the text box asks for focus again after 150ms and 600ms.
 - Drafts are stored as plain text in Herdr's `shared.json`.
@@ -47,7 +47,8 @@ A 600 x 340 window, 12px padding and 10px between rows, on the theme's `popover`
 
 ## Done when
 
-- `herdr-app check` passes on the mod folder.
+- `node --test tests/*` passes, and `herdr-app check` passes on the mod folder.
+- Esc still closes the window, and Cmd+Enter still sends, after `keys.json` was saved.
 - Cmd+Shift+M (Ctrl+Shift+M on Linux and Windows) opens the window with the text box focused, and pressing it again closes it.
 - Enter adds a line, and Cmd+Enter (or Ctrl+Enter) sends the whole text to the agent in the focused pane and closes the window.
 - With a plain shell focused, Send is unavailable and nothing is sent.

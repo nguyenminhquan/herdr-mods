@@ -43,7 +43,7 @@ To add a tool, write a class with `render(theme)` and `focus()` and add it to `T
 
 ## Watch out
 
-- Windows don't close on Esc by themselves, so the mod binds it, in the contexts `ToolsWindow` and `ToolsWindow > Input`. Only the window sets that context.
+- Windows don't close on Esc by themselves, so the mod binds it, in the contexts `ToolsWindow` and `ToolsWindow > Input`. Only the window sets that context. Herdr drops such keys whenever `keys.json` is saved, so `bound-keys.js` binds them again.
 - A press that isn't stopped drags a window. Stop it below the header, or selecting text moves the window.
 - Use `cx.write_to_clipboard` and `cx.read_from_clipboard`, not `pbcopy` and `pbpaste`, which only macOS has.
 - Herdr's JavaScript has no `Intl`, and `toLocaleString` ignores its `timeZone` without an error. Ask the system instead.

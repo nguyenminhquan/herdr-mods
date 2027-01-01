@@ -4,7 +4,8 @@
 // to get a tab for it.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, layout, props, closeOverlay, nextCommand } from "herdr";
+import { appHome, checking, theme, layout, props, closeOverlay, nextCommand, readTextFile } from "herdr";
+import { keepBound } from "./bound-keys.js";
 import { EpochTool } from "./epoch.js";
 import { JwtTool } from "./jwt.js";
 import { GenerateTool } from "./generate.js";
@@ -45,13 +46,12 @@ export default class Tools extends View {
   // Ready to type or paste into, and Esc closes it from anywhere inside.
   openWindow(cx) {
     this.handle = cx.focus_handle();
-    if (!globalThis.__toolsKeys) {
-      cx.bind_keys([
-        { keystroke: "escape", action: "tools.close", context: "ToolsWindow" },
-        { keystroke: "escape", action: "tools.close", context: "ToolsWindow > Input" },
-      ]);
-      globalThis.__toolsKeys = true;
-    }
+    const bind = (cx) => cx.bind_keys([
+      { keystroke: "escape", action: "tools.close", context: "ToolsWindow" },
+      { keystroke: "escape", action: "tools.close", context: "ToolsWindow > Input" },
+    ]);
+    if (checking()) bind(cx);
+    else cx.spawn(async (cx) => keepBound({ bind: () => bind(cx), read: () => readTextFile(`${appHome()}/keys.json`).catch(() => null), sleep: (ms) => cx.sleep(ms) }));
     cx.spawn(async () => {
       for (;;) if (String(await nextCommand()).split(".").pop() === "close") closeOverlay(this.overlay);
     });

@@ -4,7 +4,8 @@
 // - A tab (tab.new with props {draft, to}): its own draft; pick the agent in the tab.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
-import { agents, closeOverlay, focused, hc, nextCommand, panes, props, setShared, settings, shared, theme, window } from "herdr";
+import { agents, appHome, checking, closeOverlay, focused, hc, nextCommand, panes, props, readTextFile, setShared, settings, shared, theme, window } from "herdr";
+import { keepBound } from "./bound-keys.js";
 
 const SAVE_DELAY = 400;
 const mac = () => window()?.platform === "macos";
@@ -32,23 +33,24 @@ export default class Scratchpad extends View {
     this.area.on("blur", (_e, cx) => { this.typing = false; cx.notify(); });
     this.handle = cx.focus_handle();
     // "Scratchpad > Input" outranks the plain Input and global bindings (shift-enter splits a pane).
-    if (!globalThis.__scratchpadKeys) {
-      cx.bind_keys([
-        { keystroke: mac() ? "cmd-enter" : "ctrl-enter", action: "scratchpad.send", context: "Scratchpad > Input" },
-        { keystroke: "shift-enter", action: "scratchpad.newline", context: "Scratchpad > Input" },
-        { keystroke: "escape", action: "scratchpad.close", context: "Scratchpad > Input" },
-      ]);
-      globalThis.__scratchpadKeys = true;
-    }
+    const bind = (cx) => cx.bind_keys([
+      { keystroke: mac() ? "cmd-enter" : "ctrl-enter", action: "scratchpad.send", context: "Scratchpad > Input" },
+      { keystroke: "shift-enter", action: "scratchpad.newline", context: "Scratchpad > Input" },
+      // Only a window closes. Also after a click beside the text, when that has the keyboard.
+      { keystroke: "escape", action: "scratchpad.close", context: "ScratchpadWindow > Input" },
+      { keystroke: "escape", action: "scratchpad.close", context: "ScratchpadWindow" },
+    ]);
+    if (checking()) bind(cx);
+    else cx.spawn(async (cx) => keepBound({ bind: () => bind(cx), read: () => readTextFile(`${appHome()}/keys.json`).catch(() => null), sleep: (ms) => cx.sleep(ms) }));
     cx.spawn(async (cx) => {
       for (;;) {
         const c = String(await nextCommand()).split(".").pop();
         if (c === "focus") this.area.focus();
+        else if (c === "close") { if (!this.tab) this.dismiss(); }
         // A window and a tab can both be shown: only the one being typed in acts.
         else if (!this.typing) continue;
         else if (c === "send") this.send(cx);
         else if (c === "newline") this.area.replace("\n");
-        else if (c === "close") this.dismiss();
       }
     });
     // A reload must not take the keyboard from a terminal beside this tab.
@@ -127,7 +129,7 @@ export default class Scratchpad extends View {
       .when(!off, (el) => el.cursor_pointer().hover((s) => s.opacity(0.88)).on_click(action))
       .child(name);
     const status = this.note?.text ?? (to ? `To ${label(to)}` : this.tab ? "Pick an agent to send to" : "No agent in the focused pane");
-    return v_flex().id("scratchpad").key_context("Scratchpad").track_focus(this.handle)
+    return v_flex().id("scratchpad").key_context(this.tab ? "Scratchpad" : "Scratchpad ScratchpadWindow").track_focus(this.handle)
       .size_full().p(12).gap(10).bg(t.popover).text_color(t.foreground)
       .child(h_flex().flex_none().items_center()
         .child(div().flex_1().text_size(13).font_semibold().child("Scratchpad"))
