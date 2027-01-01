@@ -255,6 +255,11 @@
                 "props": {
                   "buttons": [
                     {
+                      "panel": "notes",
+                      "label": "Notes",
+                      "icon": "mods/notes/note.svg"
+                    },
+                    {
                       "panel": "todo",
                       "label": "Todo",
                       "icon": "mods/todo/todo.svg"
@@ -363,6 +368,16 @@
                           "type": "block",
                           "content": {
                             "mod": "changes",
+                            "props": {
+                              "bare": true
+                            }
+                          }
+                        },
+                        {
+                          "id": "notes",
+                          "type": "block",
+                          "content": {
+                            "mod": "notes",
                             "props": {
                               "bare": true
                             }

@@ -28,7 +28,7 @@ A Herdr window for working with agents: spaces, agents and processes on the left
 - [`better-sidebar`](../better-sidebar) with `props.view` set to `lists` and `footer`, and the [`grovebox`](../grovebox) theme. Both must be installed first; `requires` lists them.
 - Herdr's own mods: `workspace-chrome`, `sheet-tabs`, `sheet-pane`, `files` and `changes`. Needs Herdr 0.1.21 or newer.
 
-To add a panel, put a block for its mod in the `panel-body` stack and name it in the `extra-panels` block's `buttons`, with its `label` and `icon`. The layout offers `todo`, `jira` and [`tools`](../tools) this way. Only `tools` is in this repo.
+To add a panel, put a block for its mod in the `panel-body` stack and name it in the `extra-panels` block's `buttons`, with its `label` and `icon`. The layout offers [`notes`](../notes), `todo`, `jira` and [`tools`](../tools) this way. `todo` and `jira` aren't in this repo.
 
 ## Watch out
 
